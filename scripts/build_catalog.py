@@ -2,6 +2,7 @@
 """Duck Shop (Утиная лавка): build the catalog and the app archives.
 
     build_catalog.py <firmware apps zip> <firmware tag> <releases.json> <out dir>
+    build_catalog.py --app <id> <out dir>      only the archive of an app kept here (from: repo), to try on a device
 
 <firmware apps zip>  nx-apps-paks-tg5040.zip from the latest NX Redux RU release (Tools/<App>.pak/...)
 <firmware tag>       that release's tag, e.g. v2.5.1-ru30 (an app without its own version gets "ru30")
@@ -23,7 +24,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIELDS = ["name_ru", "name_en", "pak", "from", "version", "min_fw", "desc_ru", "desc_en", "news_ru", "news_en"]
+FIELDS = ["draft", "name_ru", "name_en", "pak", "from", "version", "min_fw", "desc_ru", "desc_en", "news_ru", "news_en"]
 DATE = (2020, 1, 1, 0, 0, 0)
 
 
@@ -127,6 +128,39 @@ def downloads(releases_json):
     return counts
 
 
+def app_entries(app_id, d, m, z):
+    """{archive path: (bytes, executable)} of one app; z: the firmware's zip or None"""
+    src = m["from"]
+    if src == "repo":
+        files = tree_from_dir(os.path.join(d, "pak"))
+    elif z is None:
+        die(f"{app_id}: comes with the firmware")
+    elif src == "firmware":
+        files = tree_from_zip(z, f"Tools/{m['pak']}/")
+    elif src.startswith("xtras:"):
+        files = tree_from_zip(z, f"Tools/Xtras.pak/catalog/{src[6:]}/pak/")
+    else:
+        die(f"{app_id}: from must be firmware, xtras:<id> or repo")
+    if "launch.sh" not in files:
+        die(f"{app_id}: {src} has no launch.sh for {m['pak']}")
+    entries = {f"{m['pak']}/{k}": v for k, v in files.items()}
+    links = os.path.join(d, "links")
+    if os.path.isdir(links):
+        for k, v in tree_from_dir(links).items():
+            entries[f".lavka/links/{k}"] = (v[0], False)
+    return entries
+
+
+def one(app_id, out):
+    d = os.path.join(ROOT, "apps", app_id)
+    m = read_app(d)
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, f"{app_id}-{m['version'] or 'test'}.zip")
+    with open(path, "wb") as f:
+        f.write(make_zip(app_entries(app_id, d, m, None)))
+    print(path)
+
+
 def build(fw_zip, fw_tag, releases_json, out):
     os.makedirs(out, exist_ok=True)
     fw_ver = re.sub(r"^.*-(ru\d+)$", r"\1", fw_tag) or fw_tag
@@ -142,25 +176,10 @@ def build(fw_zip, fw_tag, releases_json, out):
         if not re.match(r"^[a-z0-9_]+$", app_id):
             die(f"app id {app_id!r}: only a-z, 0-9 and _")
         m = read_app(d)
-        src = m["from"]
-        if src == "firmware":
-            files = tree_from_zip(z, f"Tools/{m['pak']}/")
-        elif src.startswith("xtras:"):
-            files = tree_from_zip(z, f"Tools/Xtras.pak/catalog/{src[6:]}/pak/")
-        elif src == "repo":
-            files = tree_from_dir(os.path.join(d, "pak"))
-            # an app with sources is nothing without its program (scripts/build_native.sh puts it there)
-            if os.path.isdir(os.path.join(d, "src")) and f"{app_id}.elf" not in files:
-                die(f"{app_id}: no {app_id}.elf in pak/: run scripts/build_native.sh first")
-        else:
-            die(f"{app_id}: from must be firmware, xtras:<id> or repo")
-        if "launch.sh" not in files:
-            die(f"{app_id}: {src} has no launch.sh for {m['pak']}")
-        entries = {f"{m['pak']}/{k}": v for k, v in files.items()}
-        links = os.path.join(d, "links")
-        if os.path.isdir(links):
-            for k, v in tree_from_dir(links).items():
-                entries[f".lavka/links/{k}"] = (v[0], False)
+        if m["draft"]:
+            print(f"{app_id:12} draft, not in the shop yet")
+            continue
+        entries = app_entries(app_id, d, m, z)
         data = make_zip(entries)
         sha = hashlib.sha256(data).hexdigest()
         version = m["version"] or fw_ver
@@ -289,6 +308,9 @@ footer{{color:var(--soft);margin-top:28px;font-size:14px}}
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "--app":
+        one(sys.argv[2], sys.argv[3])
+        sys.exit(0)
     if len(sys.argv) != 5:
         die(__doc__)
     build(*sys.argv[1:])
