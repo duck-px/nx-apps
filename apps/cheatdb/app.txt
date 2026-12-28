@@ -1,0 +1,11 @@
+# База читов: см. README, раздел «Как устроено приложение»
+name_ru: База читов
+name_en: Cheat Database
+pak: Cheat Database.pak
+from: xtras:cheatdb
+version:
+min_fw: ru30
+desc_ru: Скачивает базу читов libretro (около 37 МБ, на карте около 185 МБ) в папку Cheats. Читы появляются в игре: меню → Опции → Читы.
+desc_en: Downloads the libretro cheat database into Cheats; cheats then show up in each game's options.
+news_ru: Теперь ставится из Лавки, а не через Xtras.
+news_en: Now installed from the shop.

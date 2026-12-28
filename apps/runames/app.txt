@@ -1,0 +1,11 @@
+# Русские названия: см. README, раздел «Как устроено приложение»
+name_ru: Русские названия
+name_en: Russian game titles
+pak: Русские названия.pak
+from: xtras:ru-names
+version:
+min_fw: ru30
+desc_ru: Показывает около 900 известных игр по-русски: «Танчики», «Утиные истории», «Червяк Джим». Файлы не переименовываются, пишется только map.txt. После установки открой «Русские названия» в Приложениях.
+desc_en: Shows about 900 known games with Russian titles. Files are not renamed.
+news_ru: Теперь ставится из Лавки, а не через Xtras.
+news_en: Now installed from the shop.

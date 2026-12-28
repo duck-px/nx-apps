@@ -1,0 +1,11 @@
+# Ярлыки: см. README, раздел «Как устроено приложение»
+name_ru: Ярлыки
+name_en: App Shortcuts
+pak: App Shortcuts.pak
+from: firmware
+version:
+min_fw: ru30
+desc_ru: Любое приложение — на главный экран, на вкладку «Игры и медиа», со своей картинкой как у приставок. Картинки (PNG с прозрачным фоном) кладутся в папку Ярлыки/Картинки.
+desc_en: Any app on the main screen with its own picture.
+news_ru: Перенесены из прошивки в Лавку. Показ ярлыков на главном экране остался в прошивке.
+news_en: Moved from the firmware to the shop.

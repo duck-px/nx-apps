@@ -1,0 +1,11 @@
+# Видео и Онлайн-ТВ: см. README, раздел «Как устроено приложение»
+name_ru: Видео и Онлайн-ТВ
+name_en: Video and Online TV
+pak: Media Player.pak
+from: firmware
+version:
+min_fw: ru30
+desc_ru: Видео с карты и телеканалы через интернет. Проверка каналов написана на Rust — быстрая, лишние каналы убирает сама.
+desc_en: Videos from the card and TV channels online, with a fast channel check.
+news_ru: Перенесено из прошивки в Лавку как есть.
+news_en: Moved from the firmware to the shop as it is.

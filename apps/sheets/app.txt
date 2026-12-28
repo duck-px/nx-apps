@@ -1,0 +1,11 @@
+# Шпаргалки: см. README, раздел «Как устроено приложение»
+name_ru: Шпаргалки
+name_en: Cheat Sheets
+pak: Cheat Sheets.pak
+from: firmware
+version:
+min_fw: ru30
+desc_ru: Шпаргалки к играм: управление, секреты, карты — открываются прямо во время игры.
+desc_en: Cheat sheets for games: controls, secrets, maps.
+news_ru: Перенесены из прошивки в Лавку как есть.
+news_en: Moved from the firmware to the shop as it is.

@@ -1,0 +1,11 @@
+# Темы: см. README, раздел «Как устроено приложение»
+name_ru: Темы
+name_en: Themes
+pak: Themes.pak
+from: firmware
+version:
+min_fw: ru30
+desc_ru: Темы оформления главного экрана.
+desc_en: Themes for the main screen.
+news_ru: Перенесены из прошивки в Лавку как есть.
+news_en: Moved from the firmware to the shop.

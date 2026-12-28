@@ -1,0 +1,11 @@
+# Часы: см. README, раздел «Как устроено приложение»
+name_ru: Часы
+name_en: Clock
+pak: Clock.pak
+from: firmware
+version:
+min_fw: ru30
+desc_ru: Часы на подставке: приставка превращается в настольные часы, по умолчанию тусклые, чтобы не мешали ночью.
+desc_en: Desk clock mode.
+news_ru: Перенесены из прошивки в Лавку как есть.
+news_en: Moved from the firmware to the shop.
