@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 import zipfile
 
@@ -133,10 +134,11 @@ def build(fw_zip, fw_tag, releases_json, out):
     z = zipfile.ZipFile(fw_zip)
     rows, cards = [], []
     apps_dir = os.path.join(ROOT, "apps")
-    for app_id in sorted(os.listdir(apps_dir)):
+    # in the order of their Russian names, as the shop and the showcase list them
+    ids = [i for i in os.listdir(apps_dir) if os.path.isfile(os.path.join(apps_dir, i, "app.txt"))]
+    ids.sort(key=lambda i: read_app(os.path.join(apps_dir, i))["name_ru"].lower().replace("ё", "е"))
+    for app_id in ids:
         d = os.path.join(apps_dir, app_id)
-        if not os.path.isfile(os.path.join(d, "app.txt")):
-            continue
         if not re.match(r"^[a-z0-9_]+$", app_id):
             die(f"app id {app_id!r}: only a-z, 0-9 and _")
         m = read_app(d)
@@ -172,7 +174,7 @@ def build(fw_zip, fw_tag, releases_json, out):
                 f.write(img)
         rows.append([app_id, m["name_ru"], m["name_en"], version, fname, sha, str(len(data)), str(size), m["pak"], m["min_fw"],
                      image, str(counts.get(app_id, 0)), esc(m["desc_ru"]), esc(m["desc_en"]), esc(m["news_ru"]), esc(m["news_en"])])
-        cards.append(dict(id=app_id, m=m, version=version, zip=len(data), size=size, image=image, dl=counts.get(app_id, 0)))
+        cards.append(dict(id=app_id, file=fname, m=m, version=version, zip=len(data), size=size, image=image, dl=counts.get(app_id, 0)))
         print(f"{app_id:12} {version:10} {len(data) / 1048576:6.2f} MB  {sha[:12]}  {m['pak']}")
     with open(os.path.join(out, "catalog.tsv"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"#lavka 1\t{fw_tag}\n")
@@ -183,52 +185,100 @@ def build(fw_zip, fw_tag, releases_json, out):
 
 
 def mb(b):
-    return f"{b / 1048576:.1f} МБ" if b >= 1048576 else f"{(b + 1023) // 1024} КБ"
+    """1,5 МБ: a decimal comma and a non-breaking space, as Russian text wants"""
+    t = f"{b / 1048576:.1f}\u00a0МБ" if b >= 1048576 else f"{(b + 1023) // 1024}\u00a0КБ"
+    return t.replace(".", ",")
+
+
+def ver(v):
+    return ("v" + v) if v[:1].isdigit() else v
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        return 640, 360
+    return struct.unpack(">II", head[16:24])
 
 
 def site(out, cards, fw_tag):
     sd = os.path.join(out, "site")
     os.makedirs(sd, exist_ok=True)
+    banner = os.path.join(ROOT, "docs", "banner.jpg")
+    has_banner = os.path.isfile(banner)
+    if has_banner:
+        shutil.copy(banner, os.path.join(sd, "banner.jpg"))
+    dl_base = "https://github.com/duck-px/nx-apps/releases/latest/download/"
     items = []
     for c in cards:
         m = c["m"]
+        name = html.escape(m["name_ru"])
+        img = ""
         if c["image"]:
             shutil.copy(os.path.join(out, c["image"]), os.path.join(sd, c["image"]))
-        img = f'<img src="{html.escape(c["image"])}" alt="">' if c["image"] else ""
+            w, h = png_size(os.path.join(out, c["image"]))
+            img = f'<img src="{html.escape(c["image"])}" alt="{name}" width="{w}" height="{h}" loading="lazy" decoding="async">'
         news = f'<div class="news"><b>Что нового</b><p>{html.escape(m["news_ru"])}</p></div>' if m["news_ru"] else ""
+        dl = f' · скачиваний: {c["dl"]}' if c["dl"] else ""
         items.append(
-            f'<article><div class="pic">{img}</div><div class="body"><h2>{html.escape(m["name_ru"])}</h2>'
-            f'<div class="meta">v{html.escape(c["version"])} · скачать {mb(c["zip"])} · на карте {mb(c["size"])}'
-            f'{" · скачиваний: " + str(c["dl"]) if c["dl"] else ""}</div>'
-            f'<p>{html.escape(m["desc_ru"])}</p>{news}</div></article>')
+            f'<article><div class="pic">{img}</div><div class="body"><h2>{name}</h2>'
+            f'<p class="meta">{html.escape(ver(c["version"]))} · на карте {mb(c["size"])}{dl}</p>'
+            f'<p>{html.escape(m["desc_ru"])}</p>{news}'
+            f'<a class="btn" href="{dl_base}{html.escape(c["file"])}">Скачать архив · {mb(c["zip"])}</a></div></article>')
+    banner_html = ('<img class="banner" src="banner.jpg" alt="Утиная лавка — магазин приложений для NX Redux · Русское издание+" '
+                   'width="2400" height="1200" fetchpriority="high">') if has_banner else ""
     page = f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Утиная лавка — приложения для NX Redux · Русское издание+</title>
+<meta name="description" content="Магазин приложений для прошивки NX Redux · Русское издание+: каждое приложение отдельно, с подписанным каталогом, обновлениями и откатом версий.">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#0a0a0c">
+<meta property="og:title" content="Утиная лавка"><meta property="og:description" content="Магазин приложений для NX Redux · Русское издание+">
+<meta property="og:image" content="https://duck-px.github.io/nx-apps/banner.jpg"><meta property="og:type" content="website">
 <style>
-:root{{--bg:#0a0a0c;--tile:#1c1c20;--tile2:#26262b;--text:#f5f5f7;--soft:#8c8c96;--acc:#3db2ff;--amber:#f2b84b}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
-main{{max-width:1080px;margin:0 auto;padding:32px 20px 60px}}
-header{{background:var(--tile);border-radius:26px;padding:28px 32px;margin-bottom:20px}}
-h1{{margin:0;font-size:34px}}header p{{margin:6px 0 0;color:var(--soft)}}
+:root{{--bg:#0a0a0c;--tile:#1c1c20;--tile2:#26262b;--line:#34343c;--text:#f5f5f7;--soft:#8c8c96;--acc:#3db2ff;--duck:#ffce33;
+--ease-out:cubic-bezier(0.23,1,0.32,1);color-scheme:dark}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}}
+main{{max-width:1080px;margin:0 auto;padding:24px 20px 60px}}
+.skip{{position:absolute;left:-9999px}}.skip:focus-visible{{left:20px;top:12px;background:var(--tile);padding:8px 14px;border-radius:12px}}
+.banner{{display:block;width:100%;height:auto;border-radius:26px;margin-bottom:20px}}
+h1,h2{{text-wrap:balance}}
+h1{{margin:0;font-size:34px}}
+.sr{{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 .how{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:20px}}
-.how div{{background:var(--tile);border-radius:20px;padding:18px 20px}}.how b{{color:var(--acc);display:block;margin-bottom:4px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}}
-article{{background:var(--tile);border-radius:26px;overflow:hidden;display:flex;flex-direction:column}}
-.pic{{background:var(--tile2);height:180px;display:flex;align-items:center;justify-content:center}}.pic img{{max-height:160px;max-width:90%}}
-.body{{padding:18px 22px 22px}}h2{{margin:0 0 4px;font-size:22px}}.meta{{color:var(--soft);font-size:14px}}
-.news{{background:var(--tile2);border-radius:16px;padding:10px 14px;margin-top:10px}}.news b{{color:var(--acc);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.news p{{margin:4px 0 0}}
-footer{{color:var(--soft);margin-top:28px;font-size:14px}}a{{color:var(--acc)}}
-</style></head><body><main>
-<header><h1>Утиная лавка</h1><p>Приложения для прошивки NX Redux · Русское издание+ (TrimUI Brick / Brick Pro / Smart Pro). Каталог подписан, каждое приложение проверяется перед установкой.</p></header>
+.how div{{background:var(--tile);border-radius:20px;padding:18px 20px;text-wrap:pretty}}.how b{{color:var(--acc);display:block;margin-bottom:4px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}}
+article{{background:var(--tile);border-radius:26px;overflow:hidden;display:flex;flex-direction:column;min-width:0}}
+.pic{{position:relative;background:var(--tile);aspect-ratio:16/9;border-bottom:1px solid var(--line)}}
+.pic img{{position:absolute;inset:6% 0;width:100%;height:88%;object-fit:contain}}
+.body{{padding:18px 22px 22px;display:flex;flex-direction:column;flex:1;overflow-wrap:anywhere}}
+h2{{margin:0 0 2px;font-size:22px}}.meta{{margin:0;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}}
+.body>p{{text-wrap:pretty}}
+.news{{background:var(--tile2);border-radius:16px;padding:10px 14px;margin:0 0 16px}}
+.news b{{color:var(--acc);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.news p{{margin:4px 0 0}}
+.btn{{margin-top:auto;align-self:flex-start;display:inline-block;padding:10px 18px;border-radius:999px;background:var(--tile2);border:1px solid var(--line);
+color:var(--text);text-decoration:none;font-weight:600;font-variant-numeric:tabular-nums;touch-action:manipulation;
+transition:background-color 150ms ease,border-color 150ms ease,transform 160ms var(--ease-out)}}
+.btn:active{{transform:scale(0.97)}}
+@media (hover:hover) and (pointer:fine){{.btn:hover{{background:#30303a;border-color:var(--acc)}}}}
+@media (prefers-reduced-motion:reduce){{.btn{{transition:background-color 150ms ease,border-color 150ms ease}}.btn:active{{transform:none}}}}
+a{{color:var(--acc)}}a:focus-visible{{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}}.btn:focus-visible{{border-radius:999px}}
+footer{{color:var(--soft);margin-top:28px;font-size:14px}}
+</style></head><body>
+<a class="skip" href="#apps">К приложениям</a>
+<main>
+{banner_html}
+<h1 class="sr">Утиная лавка — приложения для <span translate="no">NX Redux</span> · Русское издание+</h1>
 <section class="how">
-<div><b>С приставки</b>Приложения → Утиная лавка. Нужен Wi-Fi. A — установить, X — удалить, Y — вернуть прошлую версию.</div>
-<div><b>Без Wi-Fi</b>Скачай архив из <a href="https://github.com/duck-px/nx-apps/releases/latest">последнего выпуска</a>, положи в папку «Утиная лавка/Входящие» на карте и открой Лавку → «Входящие».</div>
-<div><b>Куда ставится</b>В папку Tools на карте: обновление прошивки приложения не трогает.</div>
+<div><b>С приставки</b>Приложения → Утиная лавка. A — установить или обновить, X — удалить, Y — вернуть прошлую версию.</div>
+<div><b>Без Wi-Fi</b>Нажми «Скачать архив» у приложения, положи файл в папку «Утиная лавка/Входящие» на карте и открой Лавку → «Входящие».</div>
+<div><b>Куда ставится</b>В папку Tools на карте: обновление прошивки её не трогает.</div>
 </section>
-<section class="grid">
+<section class="grid" id="apps">
 {chr(10).join(items)}
 </section>
-<footer>Каталог для прошивки {html.escape(fw_tag)} · <a href="https://github.com/duck-px/nx-redux-ru">прошивка</a> · <a href="https://github.com/duck-px/nx-apps">исходники Лавки</a> · @duck_px</footer>
+<footer>Каталог для прошивки <span translate="no">{html.escape(fw_tag)}</span> · <a href="https://github.com/duck-px/nx-redux-ru">прошивка</a> · <a href="https://github.com/duck-px/nx-apps">исходники Лавки</a> · <a href="https://t.me/duck_px" translate="no">@duck_px</a></footer>
 </main></body></html>
 """
     with open(os.path.join(sd, "index.html"), "w", encoding="utf-8") as f:
