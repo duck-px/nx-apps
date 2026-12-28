@@ -1,0 +1,132 @@
+---
+# Утиная лавка: собирает каталог приложений, подписывает его и публикует.
+#
+# 1. Берёт nx-apps-paks-tg5040.zip из последнего выпуска прошивки (duck-px/nx-redux-ru):
+#    там все приложения, собранные вместе с прошивкой.
+# 2. Для каждой папки apps/<id> делает архив <id>-<версия>-<хеш>.zip и строку каталога.
+# 3. Подписывает catalog.tsv ключом из секрета LAVKA_SIGNING_KEY (Ed25519) и сверяет подпись
+#    с открытым ключом, зашитым в прошивку (если не совпала — ничего не публикуется).
+# 4. Изменились архивы — новый выпуск (Release) с пометкой Latest; не изменились — в последнем
+#    выпуске обновляются только каталог и подпись (свежие счётчики скачиваний).
+# 5. Витрина на GitHub Pages.
+#
+# Запуск: сам после правки apps/, scripts/ или этого файла; каждый день (новая прошивка, счётчики);
+# вручную — вкладка Actions → Publish Duck Shop → Run workflow.
+name: Publish Duck Shop
+
+# yamllint disable-line rule:truthy
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/**"
+      - "scripts/**"
+      - ".github/workflows/publish.yml"
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # releases
+  pages: write # the showcase
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  FIRMWARE_REPO: duck-px/nx-redux-ru
+  PLATFORM: tg5040
+  # the public half of the signing key; the firmware has the same (workspace/all/lavka/src/main.rs)
+  PUBLIC_KEY_HEX: d90d269828e72664dfeeb6f616f4e02072b3729a15424bfeecb3a106d40268f7
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5.0.0
+
+      - name: The apps of the latest firmware
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh release view --repo "$FIRMWARE_REPO" --json tagName -q .tagName)
+          echo "FW_TAG=$TAG" >> "$GITHUB_ENV"
+          gh release download "$TAG" --repo "$FIRMWARE_REPO" --pattern "nx-apps-paks-$PLATFORM.zip" --dir fw
+          ls -la fw
+
+      - name: Download counts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" > releases.json || echo "[]" > releases.json
+
+      - name: Build the catalog and the archives
+        run: python3 -I scripts/build_catalog.py "fw/nx-apps-paks-$PLATFORM.zip" "$FW_TAG" releases.json dist
+
+      - name: Sign
+        env:
+          LAVKA_SIGNING_KEY: ${{ secrets.LAVKA_SIGNING_KEY }}
+        run: |
+          if [ -z "$LAVKA_SIGNING_KEY" ]; then
+            echo "::error::Нет секрета LAVKA_SIGNING_KEY (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$LAVKA_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in dist/catalog.tsv -out dist/catalog.sig
+          # the key must be the one the firmware knows
+          HAVE=$(openssl pkey -in "$RUNNER_TEMP/key.pem" -pubout -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')
+          rm -f "$RUNNER_TEMP/key.pem"
+          if [ "$HAVE" != "$PUBLIC_KEY_HEX" ]; then
+            echo "::error::Ключ в секрете не тот, что зашит в прошивку ($HAVE)"
+            exit 1
+          fi
+          printf '%s' "$PUBLIC_KEY_HEX" | sed 's/../\\x&/g' | xargs -0 printf > pub.raw
+          # wrap the raw key into a PEM for openssl to check the signature
+          { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; cat pub.raw; } > pub.der
+          openssl pkey -pubin -inform DER -in pub.der -out pub.pem
+          openssl pkeyutl -verify -pubin -inkey pub.pem -rawin -in dist/catalog.tsv -sigfile dist/catalog.sig
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # the archives in the current catalog (if there is one)
+          OLD=""
+          if gh release download --repo "${{ github.repository }}" --pattern catalog.tsv --dir old 2>/dev/null; then
+            OLD=$(grep -v '^#' old/catalog.tsv | cut -f5 | sort | tr '\n' ' ')
+          fi
+          NEW=$(grep -v '^#' dist/catalog.tsv | cut -f5 | sort | tr '\n' ' ')
+          if [ -n "$OLD" ] && [ "$OLD" = "$NEW" ]; then
+            LATEST=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName)
+            echo "Архивы не изменились: обновляю каталог в $LATEST"
+            gh release upload "$LATEST" dist/catalog.tsv dist/catalog.sig --clobber --repo "${{ github.repository }}"
+          else
+            TAG="apps-${{ github.run_number }}"
+            {
+              echo "**Утиная лавка** — каталог для прошивки ${FW_TAG}."
+              echo
+              echo "Приложения ставятся с приставки: Приложения → Утиная лавка."
+              echo "Без Wi-Fi: скачайте архив приложения отсюда, положите в папку «Утиная лавка/Входящие» на карте и откройте Лавку → «Входящие»."
+              echo
+              grep -v '^#' dist/catalog.tsv | awk -F '\t' '{ printf "- %s — v%s\n", $2, $4 }'
+            } > notes.md
+            gh release create "$TAG" dist/*.zip dist/*.png dist/catalog.tsv dist/catalog.sig \
+              --repo "${{ github.repository }}" --title "Утиная лавка · $TAG" --notes-file notes.md --latest
+          fi
+
+      - name: Showcase (GitHub Pages)
+        uses: actions/configure-pages@v5
+        continue-on-error: true
+      - uses: actions/upload-pages-artifact@v4
+        continue-on-error: true
+        with:
+          path: dist/site
+      - id: pages
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
