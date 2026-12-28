@@ -2,7 +2,8 @@
 # Утиная лавка: собирает каталог приложений, подписывает его и публикует.
 #
 # 1. Берёт nx-apps-paks-tg5040.zip из последнего выпуска прошивки (duck-px/nx-redux-ru):
-#    там все приложения, собранные вместе с прошивкой.
+#    там приложения, собранные вместе с прошивкой. Приложения с исходниками здесь
+#    (apps/<id>/src) собирает сама: scripts/build_native.sh, прошивка для этого не меняется.
 # 2. Для каждой папки apps/<id> делает архив <id>-<версия>-<хеш>.zip и строку каталога.
 # 3. Подписывает catalog.tsv ключом из секрета LAVKA_SIGNING_KEY (Ed25519) и сверяет подпись
 #    с открытым ключом, зашитым в прошивку (если не совпала — ничего не публикуется).
@@ -64,6 +65,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" > releases.json || echo "[]" > releases.json
+
+      - name: Build the apps whose sources are here
+        run: sh scripts/build_native.sh "$RUNNER_TEMP/native"
 
       - name: Build the catalog and the archives
         run: python3 -I scripts/build_catalog.py "fw/nx-apps-paks-$PLATFORM.zip" "$FW_TAG" releases.json dist
