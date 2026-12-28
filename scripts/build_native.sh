@@ -5,12 +5,19 @@
 #   scripts/build_native.sh [work dir]
 #
 # The screen code shared with the firmware comes from the firmware's sources at the versions in
-# scripts/native/sdk.env. Nothing in the firmware's repository is changed. Needs git, curl, docker.
+# scripts/native/sdk.env. Nothing in the firmware's repository is changed. Needs git, curl, docker,
+# and rustup for Audiobooks.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${1:-$(mktemp -d)}
 PLATFORM=${PLATFORM:-tg5040}
 . "$ROOT/scripts/native/sdk.env"
+
+# Audiobooks has a core in Rust and builds itself: sources in src/audiobooks, the whole pak/ comes out
+if [ -f "$ROOT/apps/audiobooks/app.txt" ]; then
+	echo "== audiobooks"
+	bash "$ROOT/src/audiobooks/build.sh" "$ROOT/apps/audiobooks/pak"
+fi
 
 mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)

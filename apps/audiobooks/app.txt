@@ -1,5 +1,4 @@
-# Аудиокниги: исходники в src/audiobooks, папку pak/ собирает publish.yml
-# draft: yes — приложения ещё нет в Лавке; проверили на приставке — удалите эту строку
+# Аудиокниги: исходники в src/audiobooks, папку pak/ собирает scripts/build_native.sh
 name_ru: Аудиокниги
 name_en: Audiobooks
 pak: Audiobooks.pak
