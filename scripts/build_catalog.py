@@ -149,6 +149,9 @@ def build(fw_zip, fw_tag, releases_json, out):
             files = tree_from_zip(z, f"Tools/Xtras.pak/catalog/{src[6:]}/pak/")
         elif src == "repo":
             files = tree_from_dir(os.path.join(d, "pak"))
+            # an app with sources is nothing without its program (scripts/build_native.sh puts it there)
+            if os.path.isdir(os.path.join(d, "src")) and f"{app_id}.elf" not in files:
+                die(f"{app_id}: no {app_id}.elf in pak/: run scripts/build_native.sh first")
         else:
             die(f"{app_id}: from must be firmware, xtras:<id> or repo")
         if "launch.sh" not in files:
