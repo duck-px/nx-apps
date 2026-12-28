@@ -4,7 +4,7 @@ name_en: Music
 pak: Music Player.pak
 from: firmware
 version:
-min_fw: ru30
+min_fw: ru33
 desc_ru: Музыкальный плеер: библиотека, Аудиокниги, Винил с проигрывателем и звуком пластинки, Чиптюн (NSF, SPC, GBS, VGM), Онлайн-радио и Подкасты. Играет в фоне: экран гаснет, звук идёт.
 desc_en: Music player: library, audiobooks, vinyl turntable, chiptune, online radio and podcasts. Plays in the background.
 news_ru: Перенесена из прошивки в Лавку как есть: всё работает по-прежнему, теперь её можно поставить или убрать отдельно.

@@ -4,7 +4,7 @@ name_en: Video and Online TV
 pak: Media Player.pak
 from: firmware
 version:
-min_fw: ru30
+min_fw: ru33
 desc_ru: Видео с карты и телеканалы через интернет. Проверка каналов написана на Rust — быстрая, лишние каналы убирает сама.
 desc_en: Videos from the card and TV channels online, with a fast channel check.
 news_ru: Перенесено из прошивки в Лавку как есть.

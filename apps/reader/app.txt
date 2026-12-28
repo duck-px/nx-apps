@@ -4,7 +4,7 @@ name_en: Reader
 pak: Reader.pak
 from: firmware
 version:
-min_fw: ru30
+min_fw: ru33
 desc_ru: Книги FB2, EPUB и TXT в стиле PocketBook: своя яркость в 12 шагов, закладки, подсказки управления на экране.
 desc_en: FB2, EPUB and TXT books in a PocketBook style, with its own 12-step brightness.
 news_ru: Перенесена из прошивки в Лавку как есть.

@@ -1,8 +1,69 @@
-# 🦆 Утиная лавка
+<p align="center">
+  <img src="docs/banner.jpg" alt="Утиная лавка — магазин приложений для NX Redux · Русское издание+" width="100%">
+</p>
 
-Магазин приложений для прошивки **[NX Redux · Русское издание+](https://github.com/duck-px/nx-redux-ru)** (TrimUI Brick, Brick Pro, Smart Pro).
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/duck-px/nx-apps?style=for-the-badge&labelColor=1c1c20&color=ffce33&label=%D0%BA%D0%B0%D1%82%D0%B0%D0%BB%D0%BE%D0%B3" alt="каталог"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/duck-px/nx-apps/total?style=for-the-badge&labelColor=1c1c20&color=ffce33&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9" alt="скачиваний"></a>
+  <img src="https://img.shields.io/badge/%D0%BF%D0%BE%D0%B4%D0%BF%D0%B8%D1%81%D1%8C-Ed25519-3db2ff?style=for-the-badge&labelColor=1c1c20" alt="подпись Ed25519">
+  <img src="https://img.shields.io/badge/%D1%8F%D0%B4%D1%80%D0%BE-Rust-2a2a30?style=for-the-badge&labelColor=1c1c20" alt="ядро на Rust">
+  <a href="https://github.com/duck-px/nx-redux-ru"><img src="https://img.shields.io/badge/%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B0-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B5_%D0%B8%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5%2B-3db2ff?style=for-the-badge&labelColor=1c1c20" alt="прошивка"></a>
+  <a href="https://t.me/duck_px"><img src="https://img.shields.io/badge/Telegram-%40duck__px-2a2a30?style=for-the-badge&labelColor=1c1c20" alt="Telegram"></a>
+</p>
 
-В прошивке остаются только самые нужные приложения. Всё остальное — музыка, видео, читалка, шпаргалки, база читов, русские названия, ярлыки, часы, темы — живёт здесь. Каждое приложение ставится и удаляется отдельно, прямо с приставки.
+<p align="center">
+  <b><a href="https://duck-px.github.io/nx-apps/">Витрина</a></b> &nbsp;·&nbsp;
+  <a href="#как-пользоваться">Как пользоваться</a> &nbsp;·&nbsp;
+  <a href="#как-это-работает">Как это работает</a> &nbsp;·&nbsp;
+  <a href="#безопасность">Безопасность</a> &nbsp;·&nbsp;
+  <a href="#как-добавить-или-обновить-приложение">Добавить приложение</a>
+</p>
+
+<p align="center">
+  Магазин приложений для прошивки <a href="https://github.com/duck-px/nx-redux-ru">NX Redux · Русское издание+</a>.<br>
+  В прошивке — только самое нужное, остальное ставится отсюда: каждое приложение отдельно, прямо с приставки.
+</p>
+
+<p align="center">
+  <img src="docs/screen.png" alt="Утиная лавка на экране приставки" width="80%">
+</p>
+
+---
+
+## Приложения
+
+| Приложение | Что это |
+|---|---|
+| **Музыка** | Библиотека, Аудиокниги, Винил, Чиптюн, Онлайн-радио и Подкасты; играет в фоне |
+| **Видео и Онлайн-ТВ** | Видео с карты и телеканалы через интернет с быстрой проверкой каналов |
+| **Читалка** | FB2, EPUB, TXT в стиле PocketBook, своя яркость |
+| **Шпаргалки** | Управление, секреты и карты к играм — во время игры |
+| **База читов** | Читы libretro для игр, скачиваются по требованию |
+| **Русские названия** | Около 900 известных игр показываются по-русски; файлы не переименовываются |
+| **Ярлыки** | Любое приложение — на главный экран, со своей картинкой |
+| **Часы** | Настольные часы для подставки |
+| **Темы** | Оформление главного экрана |
+
+Размеры, версии, «Что нового» и число скачиваний — в самой Лавке и на [витрине](https://duck-px.github.io/nx-apps/).
+
+## Как это работает
+
+```text
+  этот репозиторий                    GitHub Actions                         приставка
+┌──────────────────┐    push    ┌────────────────────────────┐   Wi-Fi  ┌──────────────────────────┐
+│ apps/<id>/       │ ─────────▶ │ архивы <id>-<версия>.zip   │ ───────▶ │ проверка подписи         │
+│   app.txt        │            │ catalog.tsv + SHA-256      │          │ проверка SHA-256 архива  │
+│   image.png      │            │ подпись Ed25519            │          │ установка в Tools/tg5040 │
+│   links/         │            │ выпуск + витрина (Pages)   │          │ прошлая версия — в запас │
+└──────────────────┘            └────────────────────────────┘          └──────────────────────────┘
+         ▲                                    ▲
+         │                                    │ nx-apps-paks-tg5040.zip
+         │                     ┌──────────────┴─────────────┐
+         └─ описания, картинки │ выпуск прошивки nx-redux-ru│
+                               └────────────────────────────┘
+```
+
+---
 
 ## Как пользоваться
 
@@ -48,8 +109,8 @@ name_ru: Музыка
 name_en: Music
 pak: Music Player.pak          папка приложения в Tools
 from: firmware                 firmware — собрано с прошивкой; xtras:<id> — из каталога Xtras прошивки; repo — папка pak/ здесь
-version:                       пусто — номер сборки прошивки (ru30)
-min_fw: ru30                   с какой прошивки работает
+version:                       пусто — номер сборки прошивки (ru33)
+min_fw: ru33                   с какой прошивки работает
 desc_ru: …                     описание (одной строкой)
 desc_en: …
 news_ru: …                     «Что нового» в этой версии
@@ -75,7 +136,7 @@ order 4          место среди ярлыков
 
 1. **Секрет с ключом.** Settings → Secrets and variables → Actions → New repository secret. Name: `LAVKA_SIGNING_KEY`. Value: всё содержимое файла `lavka-signing-key.pem`, вместе со строками `BEGIN` и `END`. После этого удалите файл с компьютера. В репозиторий его класть нельзя.
 2. **Витрина.** Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-3. **Первая сборка.** Actions → Publish Duck Shop → Run workflow. Для неё в последнем выпуске прошивки должен быть файл `nx-apps-paks-tg5040.zip`: его выкладывают сборки прошивки начиная с ru30.
+3. **Первая сборка.** Actions → Publish Duck Shop → Run workflow. Для неё в последнем выпуске прошивки должен быть файл `nx-apps-paks-tg5040.zip`: его выкладывают сборки прошивки начиная с ru33.
 
 ---
 

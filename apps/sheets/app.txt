@@ -4,7 +4,7 @@ name_en: Cheat Sheets
 pak: Cheat Sheets.pak
 from: firmware
 version:
-min_fw: ru30
+min_fw: ru33
 desc_ru: Шпаргалки к играм: управление, секреты, карты — открываются прямо во время игры.
 desc_en: Cheat sheets for games: controls, secrets, maps.
 news_ru: Перенесены из прошивки в Лавку как есть.

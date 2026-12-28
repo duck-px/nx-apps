@@ -219,7 +219,7 @@ article{{background:var(--tile);border-radius:26px;overflow:hidden;display:flex;
 .news{{background:var(--tile2);border-radius:16px;padding:10px 14px;margin-top:10px}}.news b{{color:var(--acc);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.news p{{margin:4px 0 0}}
 footer{{color:var(--soft);margin-top:28px;font-size:14px}}a{{color:var(--acc)}}
 </style></head><body><main>
-<header><h1>🦆 Утиная лавка</h1><p>Приложения для прошивки NX Redux · Русское издание+ (TrimUI Brick / Brick Pro / Smart Pro). Каталог подписан, каждое приложение проверяется перед установкой.</p></header>
+<header><h1>Утиная лавка</h1><p>Приложения для прошивки NX Redux · Русское издание+ (TrimUI Brick / Brick Pro / Smart Pro). Каталог подписан, каждое приложение проверяется перед установкой.</p></header>
 <section class="how">
 <div><b>С приставки</b>Приложения → Утиная лавка. Нужен Wi-Fi. A — установить, X — удалить, Y — вернуть прошлую версию.</div>
 <div><b>Без Wi-Fi</b>Скачай архив из <a href="https://github.com/duck-px/nx-apps/releases/latest">последнего выпуска</a>, положи в папку «Утиная лавка/Входящие» на карте и открой Лавку → «Входящие».</div>
