@@ -9,6 +9,8 @@
 
 #include "defines.h"
 #include "api.h"
+#include "i18n.h"
+#include "caps/caps.h"
 #include "ui/bento.h"
 #include "cheatdb_data.h"
 #include "cheatdb_mine.h"
@@ -247,8 +249,13 @@ static int empty_screen(void) {
 		if (dirty) {
 			GFX_clear(screen);
 			UI_renderMenuBar(screen, TITLE);
+			// translated here: the letters change with the button layout
+			const char* en = "A: cheats only for the games on your card (quick). X: the whole database (256 MB).";
+			const char* tr = I18N_trs(en);
+			char hint[400];
+			snprintf(hint, sizeof(hint), "%s", caps_text(tr ? tr : en));
 			UI_renderEmptyStateButtons(screen, "No cheats installed yet",
-									   "A: cheats only for the games on your card (quick). X: the whole database (256 MB).", btns);
+									   hint, btns);
 			GFX_flip(screen);
 			dirty = false;
 		} else

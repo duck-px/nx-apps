@@ -3,9 +3,9 @@ name_ru: Шпаргалки
 name_en: Cheat Sheets
 pak: Cheat Sheets.pak
 from: repo
-version: 1.0.1
+version: 1.0.2
 min_fw: ru33
 desc_ru: Показывает, к каким играм нет шпаргалок, и готовит просьбу для ИИ, чтобы их написать. Готовые шпаргалки открываются во время игры: MENU → Параметры → Шпаргалка.
 desc_en: Shows which games have no cheat sheet and writes a request for an AI to make them. Sheets open in a game: MENU > Options > Cheat Sheet.
-news_ru: Собраны с кодом прошивки ru38. Работают как раньше.
-news_en: Built with the code of firmware ru38. Works as before.
+news_ru: Подсказки внизу экрана показывают те буквы, что напечатаны на кнопках, и при раскладке Xbox тоже.
+news_en: The hints name the letters printed on the buttons with the Xbox layout too.

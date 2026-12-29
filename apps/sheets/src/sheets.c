@@ -15,6 +15,7 @@
 #include "defines.h"
 #include "api.h"
 #include "i18n.h"
+#include "caps/caps.h"
 #include "ui/bento.h"
 #include "ui_menubar.h"
 

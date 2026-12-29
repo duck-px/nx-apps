@@ -10,3 +10,4 @@ gametime-db:
 	make -C ../libgametimedb TARGET=gametimedb
 gametime-webp:
 	[ -d $(WEBP) ] || make -C ../minarch libretro-common
+include caps/caps.mk

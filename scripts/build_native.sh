@@ -66,6 +66,7 @@ for app in "$ROOT"/apps/*/app.txt; do
 		prog="$id.elf"
 		mkdir -p "$SDK/workspace/all/$dir"
 		cp "$ROOT/scripts/native/app.mk" "$SDK/workspace/all/$dir/Makefile"
+		cp -R "$ROOT/scripts/native/caps" "$SDK/workspace/all/$dir/"
 	else
 		continue
 	fi

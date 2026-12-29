@@ -23,6 +23,7 @@
 
 #include "defines.h"
 #include "api.h"
+#include "caps/caps.h"
 #include "i18n.h"
 #include "rd_book.h"
 
@@ -1030,10 +1031,10 @@ static const char* menu_desc(int i) {
 				 "Зерно бумаги, 16 оттенков серого, лёгкий след прошлой страницы и чёрная вспышка при полной перерисовке.");
 	case M_REFRESH: return L("How often the e-ink screen flashes to clean up.", "Как часто «электронная бумага» вспыхивает, стирая следы.");
 	case M_MODE: return L("Scrolling: hold UP/DOWN for a smooth scroll.", "Прокрутка: держите ВВЕРХ/ВНИЗ — текст едет плавно.");
-	case M_BRIGHT: return L("Only in the reader; X: as in system", "Только для читалки; X — как в системе");
-	case M_KEYS: return L("A: what each button does", "A — что делает каждая кнопка");
-	case M_TOC: return L("A: list of chapters", "A — список глав");
-	case M_GOTO: return L("LEFT/RIGHT choose, A jumps", "ВЛЕВО/ВПРАВО — выбрать, A — перейти");
+	case M_BRIGHT: return caps_text(L("Only in the reader; X: as in system", "Только для читалки; X — как в системе"));
+	case M_KEYS: return caps_text(L("A: what each button does", "A — что делает каждая кнопка"));
+	case M_TOC: return caps_text(L("A: list of chapters", "A — список глав"));
+	case M_GOTO: return caps_text(L("LEFT/RIGHT choose, A jumps", "ВЛЕВО/ВПРАВО — выбрать, A — перейти"));
 	default: return L("LEFT/RIGHT change", "ВЛЕВО/ВПРАВО — изменить");
 	}
 }
@@ -1693,7 +1694,7 @@ static void draw_library(int sel) {
 					 L("Put FB2, EPUB or TXT files into the Books folder — File Transfer in Apps makes it easy.",
 					   "Положите файлы FB2, EPUB или TXT в папку Books — удобно через «Передачу файлов» в Приложениях."),
 					 W / 8, H / 3 + S(60), W * 3 / 4, 4, grey, true);
-		draw_text(screen, ui_font(S(17)), L("B exit", "B — выход"), W / 2, H - S(34), 0, grey, 1);
+		draw_text(screen, ui_font(S(17)), caps_text(L("B exit", "B — выход")), W / 2, H - S(34), 0, grey, 1);
 		rd_flip(screen);
 		return;
 	}

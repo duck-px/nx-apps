@@ -18,6 +18,7 @@
 #include "i18n.h"
 #include "ui_menubar.h"
 #include "ui_quitrequest.h"
+#include "caps/caps.h"
 #include "ui/bento.h"
 #include "../nextui/menulogo.h"
 
