@@ -1,0 +1,11 @@
+# Порты NextOS: см. README, раздел «app.txt»
+name_ru: Порты NextOS
+name_en: NextOS Ports
+pak: NextOS Ports.addon
+from: repo
+version: 1.0
+min_fw: ru39
+desc_ru: Добавляет в PortMaster каталог NextOS: игры с Android и iOS, переделанные для приставок. Копия каждой игры нужна своя. Сначала установите PortMaster.
+desc_en: Adds the NextOS catalog to PortMaster: Android and iOS games wrapped for handhelds. You supply your own copy of each game. Needs PortMaster.
+news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда.
+news_en: Came from the firmware's Xtras before; now the shop installs and updates it.

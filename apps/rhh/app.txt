@@ -1,0 +1,12 @@
+# Порты RHH: см. README, раздел «app.txt»
+name_ru: Порты RHH
+name_en: RHH Ports
+pak: RHH Ports.addon
+from: repo
+version: 1.0
+size_mb: 20
+min_fw: ru39
+desc_ru: Добавляет в PortMaster каталог Retro Handheld Ports: игры на GameMaker, RPG Maker и Solarus, среди них много фанатских. Скачает около 10 МБ. Сначала установите PortMaster.
+desc_en: Adds the Retro Handheld Ports catalog to PortMaster: GameMaker, RPG Maker and Solarus games, many of them fan-made. Downloads about 10 MB. Needs PortMaster.
+news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда.
+news_en: Came from the firmware's Xtras before; now the shop installs and updates it.

@@ -1,0 +1,11 @@
+# Русские радиостанции: см. README, раздел «app.txt»
+name_ru: Русские радиостанции
+name_en: Russian radio stations
+pak: Русские радиостанции.addon
+from: repo
+version: 1.0
+min_fw: ru39
+desc_ru: 26 станций для Музыки → Радио: Русское Радио, Европа Плюс, Ретро FM, Авторадио, Наше Радио, Маяк, каналы Record и другие. Ваши станции остаются, всего в списке до 32.
+desc_en: 26 Russian stations for Music → Radio. Your own stations stay; the list holds up to 32.
+news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда.
+news_en: Came from the firmware's Xtras before; now the shop installs and updates it.

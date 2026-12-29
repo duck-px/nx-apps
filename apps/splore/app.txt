@@ -1,0 +1,11 @@
+# Splore: см. README, раздел «app.txt»
+name_ru: Splore
+name_en: Splore
+pak: Splore.pak
+from: repo
+version: 1.0
+min_fw: ru33
+desc_ru: Обозреватель игр PICO-8: ищите и запускайте картриджи с сайта Lexaloffle по Wi-Fi. Добавленные в избранное копируются в папку Pico-8. Нужна своя PICO-8: файлы pico8_64 и pico8.dat в папке Bios/P8.
+desc_en: PICO-8's own cart browser: find and play carts from the Lexaloffle site over Wi-Fi. Favourites are copied into the Pico-8 folder. Needs your own PICO-8: pico8_64 and pico8.dat in Bios/P8.
+news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда.
+news_en: Came from the firmware's Xtras before; now the shop installs and updates it.

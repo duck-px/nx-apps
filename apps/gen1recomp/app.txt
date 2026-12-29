@@ -1,0 +1,12 @@
+# Pokémon Gen1Recomp++: см. README, раздел «app.txt»
+name_ru: Pokémon Gen1Recomp++
+name_en: Pokémon Gen1Recomp++
+pak: Gen1Recomp.addon
+from: repo
+version: 1.0
+size_mb: 60
+min_fw: ru39
+desc_ru: Pokémon Red, Blue, Yellow, Gold, Silver и Crystal, пересобранные как отдельная игра, с тремя модами. Нужны ваши файлы американских версий в папке Game Boy или Game Boy Color. Скачает около 27 МБ, появится в разделе «Доп. игры».
+desc_en: Pokémon Red, Blue, Yellow, Gold, Silver and Crystal rebuilt as a native game, with three mods. Needs your own US cartridge ROMs in Game Boy or Game Boy Color. Downloads about 27 MB; find it under Xtra Games.
+news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда.
+news_en: Came from the firmware's Xtras before; now the shop installs and updates it.
