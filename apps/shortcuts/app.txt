@@ -1,4 +1,5 @@
 # Ярлыки: см. README, раздел «Как устроено приложение»
+draft: yes (остались в прошивке, в Лавке не показываются)
 name_ru: Ярлыки
 name_en: App Shortcuts
 pak: App Shortcuts.pak

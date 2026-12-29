@@ -21,6 +21,7 @@ SOURCE = $(sort $(wildcard *.c)) \
          ../../$(PLATFORM)/platform/platform.c
 
 CC = $(CROSS_COMPILE)gcc
+PREPARE =
 # the fixed seed and -s keep the program identical from build to build, so an unchanged
 # app keeps its checksum and is not offered as an update every day
 CFLAGS  += $(OPT) -frandom-seed=$(TARGET)
@@ -28,6 +29,14 @@ CFLAGS  += $(INCDIR) -I../../$(PLATFORM)/libmsettings -DPLATFORM=\"$(PLATFORM)\"
 LDFLAGS += -L../../$(PLATFORM)/libmsettings -lmsettings -lSDL2_image -lSDL2_ttf -lm -ldl -lz -lpthread -s
 PRODUCT = build/$(PLATFORM)/$(TARGET).elf
 
-all:
+.PHONY: all
+all: program
+
+# an app that needs more of the firmware's code lists it in its src/extra.mk:
+# SOURCE += files, LDFLAGS += libraries, PREPARE += targets to run first
+-include extra.mk
+
+.PHONY: program
+program: $(PREPARE)
 	mkdir -p build/$(PLATFORM)
 	$(CC) $(SOURCE) -o $(PRODUCT) $(CFLAGS) $(LDFLAGS)

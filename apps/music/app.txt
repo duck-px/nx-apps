@@ -1,11 +1,12 @@
-# Музыка: см. README, раздел «Как устроено приложение»
+# Музыка: см. README, раздел «app.txt»
 name_ru: Музыка
 name_en: Music
 pak: Music Player.pak
-from: firmware
-version:
+from: repo
+build: musicplayer/musicplayer.elf
+version: 1.0
 min_fw: ru33
 desc_ru: Музыкальный плеер: библиотека, Аудиокниги, Винил с проигрывателем и звуком пластинки, Чиптюн (NSF, SPC, GBS, VGM), Онлайн-радио и Подкасты. Играет в фоне: экран гаснет, звук идёт.
 desc_en: Music player: library, audiobooks, vinyl turntable, chiptune, online radio and podcasts. Plays in the background.
-news_ru: Перенесена из прошивки в Лавку как есть: всё работает по-прежнему, теперь её можно поставить или убрать отдельно.
-news_en: Moved from the firmware to the shop as it is.
+news_ru: Теперь собирается в Лавке, отдельно от прошивки, и обновляется отсюда. Музыка, книги, подкасты и настройки остаются на месте.
+news_en: Now built in the shop, apart from the firmware. Your music, books, podcasts and settings stay as they are.

@@ -1,11 +1,11 @@
-# Темы: см. README, раздел «Как устроено приложение»
+# Темы: см. README, раздел «app.txt»
 name_ru: Темы
 name_en: Themes
 pak: Themes.pak
-from: firmware
-version:
+from: repo
+version: 1.0
 min_fw: ru33
 desc_ru: Темы оформления главного экрана.
 desc_en: Themes for the main screen.
-news_ru: Перенесены из прошивки в Лавку как есть.
-news_en: Moved from the firmware to the shop.
+news_ru: Теперь собираются в Лавке, отдельно от прошивки, и обновляются отсюда. Выбранная тема сохраняется.
+news_en: Now built in the shop, apart from the firmware. Your theme stays as it is.

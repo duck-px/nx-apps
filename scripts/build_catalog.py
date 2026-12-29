@@ -24,7 +24,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIELDS = ["draft", "name_ru", "name_en", "pak", "from", "version", "min_fw", "desc_ru", "desc_en", "news_ru", "news_en"]
+FIELDS = ["draft", "name_ru", "name_en", "pak", "from", "build", "rust", "version", "size_mb", "min_fw", "desc_ru", "desc_en", "news_ru", "news_en"]
 DATE = (2020, 1, 1, 0, 0, 0)
 
 
@@ -51,7 +51,7 @@ def read_app(d):
     for k in ("name_ru", "pak", "from"):
         if not meta[k]:
             die(f"{d}: no {k}")
-    if not safe(meta["pak"]) or not meta["pak"].endswith(".pak"):
+    if not safe(meta["pak"]) or not meta["pak"].endswith((".pak", ".addon")):
         die(f"{d}: bad pak name")
     return meta
 
@@ -133,9 +133,15 @@ def app_entries(app_id, d, m, z):
     src = m["from"]
     if src == "repo":
         files = tree_from_dir(os.path.join(d, "pak"))
-        # an app with sources is nothing without its program (scripts/build_native.sh puts it there)
-        if os.path.isdir(os.path.join(d, "src")) and f"{app_id}.elf" not in files:
-            die(f"{app_id}: no {app_id}.elf in pak/: run scripts/build_native.sh first")
+        # an app built here is nothing without its programs (scripts/build_native.sh puts them there)
+        need = [m["rust"]] if m["rust"] else []
+        if m["build"]:
+            need.append(m["build"].split("/")[-1])
+        elif os.path.isdir(os.path.join(d, "src")):
+            need.append(f"{app_id}.elf")
+        for n in need:
+            if n not in files:
+                die(f"{app_id}: no {n} in pak/: run scripts/build_native.sh first")
     elif z is None:
         die(f"{app_id}: comes with the firmware")
     elif src == "firmware":
@@ -144,8 +150,9 @@ def app_entries(app_id, d, m, z):
         files = tree_from_zip(z, f"Tools/Xtras.pak/catalog/{src[6:]}/pak/")
     else:
         die(f"{app_id}: from must be firmware, xtras:<id> or repo")
-    if "launch.sh" not in files:
-        die(f"{app_id}: {src} has no launch.sh for {m['pak']}")
+    main = "install.sh" if m["pak"].endswith(".addon") else "launch.sh"
+    if main not in files:
+        die(f"{app_id}: {src} has no {main} for {m['pak']}")
     entries = {f"{m['pak']}/{k}": v for k, v in files.items()}
     links = os.path.join(d, "links")
     if os.path.isdir(links):
@@ -190,6 +197,8 @@ def build(fw_zip, fw_tag, releases_json, out):
         with open(os.path.join(out, fname), "wb") as f:
             f.write(data)
         size = sum(len(v[0]) for k, v in entries.items() if not k.startswith(".lavka/"))
+        if m["size_mb"]:
+            size = int(m["size_mb"]) * 1048576  # an add-on: what it takes once it is set up
         image = ""
         if os.path.isfile(os.path.join(d, "image.png")):
             with open(os.path.join(d, "image.png"), "rb") as f:

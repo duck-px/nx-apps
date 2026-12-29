@@ -1,11 +1,13 @@
-# Видео и Онлайн-ТВ: см. README, раздел «Как устроено приложение»
+# Видео и Онлайн-ТВ: см. README, раздел «app.txt»
 name_ru: Видео и Онлайн-ТВ
 name_en: Video and Online TV
 pak: Media Player.pak
-from: firmware
-version:
+from: repo
+build: mediaplayer/mediaplayer.elf
+rust: iptvcheck
+version: 1.0
 min_fw: ru33
 desc_ru: Видео с карты и телеканалы через интернет. Проверка каналов написана на Rust — быстрая, лишние каналы убирает сама.
 desc_en: Videos from the card and TV channels online, with a fast channel check.
-news_ru: Перенесено из прошивки в Лавку как есть.
-news_en: Moved from the firmware to the shop as it is.
+news_ru: Теперь собирается в Лавке, отдельно от прошивки, и обновляется отсюда. Избранные каналы и место в видео сохраняются.
+news_en: Now built in the shop, apart from the firmware. Your channels and positions stay as they are.

@@ -1,0 +1,11 @@
+# Игровое время: см. README, раздел «app.txt»
+name_ru: Игровое время
+name_en: Game Tracker
+pak: Game Tracker.pak
+from: repo
+version: 1.0
+min_fw: ru38
+desc_ru: Сколько вы играли: всего, за неделю и в каждую игру. Время считает сама прошивка, поэтому история не теряется, даже если приложение удалить.
+desc_en: How long you have played: in total, this week and per game. The firmware keeps the record, so it survives removing the app.
+news_ru: Перенесено из прошивки в Лавку. Вся история на месте.
+news_en: Moved from the firmware to the shop. Your history stays as it is.

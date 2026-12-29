@@ -1,11 +1,11 @@
-# Читалка: см. README, раздел «Как устроено приложение»
+# Читалка: см. README, раздел «app.txt»
 name_ru: Читалка
 name_en: Reader
 pak: Reader.pak
-from: firmware
-version:
+from: repo
+version: 1.0
 min_fw: ru33
 desc_ru: Книги FB2, EPUB и TXT в стиле PocketBook: своя яркость в 12 шагов, закладки, подсказки управления на экране.
 desc_en: FB2, EPUB and TXT books in a PocketBook style, with its own 12-step brightness.
-news_ru: Перенесена из прошивки в Лавку как есть.
-news_en: Moved from the firmware to the shop as it is.
+news_ru: Теперь собирается в Лавке, отдельно от прошивки, и обновляется отсюда. Книги, закладки и настройки остаются на месте.
+news_en: Now built in the shop, apart from the firmware. Your books, bookmarks and settings stay as they are.

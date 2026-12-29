@@ -3,9 +3,9 @@ name_ru: Часы
 name_en: Clock
 pak: Clock.pak
 from: repo
-version: 1.0
+version: 1.0.1
 min_fw: ru33
 desc_ru: Часы на подставке: приставка превращается в настольные часы, по умолчанию тусклые, чтобы не мешали ночью.
 desc_en: Desk clock mode.
-news_ru: Часы теперь самостоятельные: работают, даже если «Темы» отключены. После смены минуты подсказки кнопок больше не пропадают.
-news_en: Works on its own, even with Themes switched off. The button hints no longer vanish after a minute changes.
+news_ru: Собраны с кодом прошивки ru38. Работают как раньше.
+news_en: Built with the code of firmware ru38. Works as before.
