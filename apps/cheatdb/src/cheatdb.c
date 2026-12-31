@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
 
@@ -22,7 +23,6 @@
 #include "ui_menubar.h"
 #include "ui_message.h"
 #include "wget_fetch.h"
-#include "ca_bundle.h"
 
 #define TITLE "Cheat Database"
 // Truncation buffer for a rendered row's text. Matches options.c's row buffer.
@@ -30,6 +30,8 @@
 
 static SDL_Surface* screen = NULL;
 static CheatdbPaths P;
+static bool ru;
+#define L(en, r) (ru ? (r) : (en))
 
 // ---- download-with-progress ----------------------------------------------
 static WgetDownloadJob dl;
@@ -57,50 +59,72 @@ static void remove_tmpdir(void) {
 	system(rm);
 }
 
+// "12,4 из 36,8 МБ": moves while the percent still stands
+static void fmt_done(long long have, long long all, char* out, size_t n) {
+	snprintf(out, n, L("%.1f of %.1f\u00a0MB", "%.1f из\u00a0%.1f\u00a0МБ"), have / 1048576.0, all / 1048576.0);
+	for (char* c = out; ru && *c; c++)
+		if (*c == '.')
+			*c = ',';
+}
+
+// Seconds without a single byte after which the server counts as silent
+#define SILENT_S 40
+
 // Returns true on a completed install, false on cancel/failure (message shown).
 static bool do_download(void) {
-	if (!enough_space()) {
-		UI_showMessage(screen, "Not enough space (need ~256 MB free)", 3000);
+	char commit[64], sum[80], url[200];
+	if (!Cheatdb_commit(commit, sizeof(commit)) || !Cheatdb_checksum(sum, sizeof(sum))) {
+		UI_showMessage(screen, L("The app is incomplete. Install it anew in Duck Shop.", "Приложение установлено не полностью. Поставьте его заново в\u00a0Утиной лавке."), 3500);
 		return false;
 	}
-	char tmpcmd[600];
+	if (!enough_space()) {
+		UI_showMessage(screen, L("Not enough space: 300 MB must be free.", "Мало места: нужно 300\u00a0МБ."), 3000);
+		return false;
+	}
+	char tmpcmd[1100];
 	snprintf(tmpcmd, sizeof(tmpcmd), "rm -rf '%s'; mkdir -p '%s'", P.tmpdir, P.tmpdir);
 	system(tmpcmd);
 
-	if (!wget_job_start(&dl, CHEATDB_URL, P.zip, -1)) {
+	snprintf(url, sizeof(url), CHEATDB_RELEASES "%.8s/cheats.zip", commit);
+	if (!wget_job_start(&dl, url, P.zip, -1)) {
 		UI_showMessage(screen, "Download failed to start", 3000);
 		return false;
 	}
 
-	bool dirty = true;
+	bool dirty = true, silent = false;
 	IndicatorType ind = INDICATOR_NONE;
+	Uint32 began = SDL_GetTicks();
 	while (!dl.done) {
 		GFX_startFrame();
 		PAD_poll();
 		PWR_update(&dirty, &ind, NULL, NULL);
 		if (PAD_justPressed(BTN_B))
 			dl.cancel = true;
-		char sp[32];
-		wget_format_speed(dl.speed, sp, sizeof(sp));
-		render_progress("Downloading cheat database...", dl.progress, sp, 1);
+		struct stat st;
+		long long have = stat(P.zip, &st) == 0 ? (long long)st.st_size : 0;
+		if (have == 0 && !dl.cancel && SDL_GetTicks() - began > SILENT_S * 1000)
+			silent = dl.cancel = true;
+		char detail[96];
+		if (have > 0)
+			fmt_done(have, SDL_max(have, CHEATDB_ZIP_BYTES), detail, sizeof(detail));
+		else
+			snprintf(detail, sizeof(detail), "%s", L("Connecting to GitHub…", "Соединяюсь с\u00a0GitHub…"));
+		render_progress(L("Downloading all cheats", "Скачиваю все читы"), dl.progress, detail, 1);
 	}
 	wget_job_join(&dl);
 	if (dl.cancel || dl.result < 0) {
 		remove_tmpdir();
-		if (!dl.cancel)
-			UI_showMessage(screen, "Download failed (check WiFi)", 3000);
+		fprintf(stderr, "cheatdb: %s: %s\n", silent ? "no answer" : dl.cancel ? "cancelled" : "download failed", url);
+		if (silent || !dl.cancel)
+			UI_showMessage(screen, L("GitHub does not answer. Check Wi-Fi and try again.", "GitHub не\u00a0отвечает. Проверьте Wi-Fi и\u00a0попробуйте ещё раз."), 4000);
 		return false;
 	}
 
-	// verify archive
-	char vcmd[700];
-	if (strstr(P.unzip, "7zzs"))
-		snprintf(vcmd, sizeof(vcmd), "'%s' t '%s' >/dev/null 2>&1", P.unzip, P.zip);
-	else
-		snprintf(vcmd, sizeof(vcmd), "'%s' -tq '%s' >/dev/null 2>&1", P.unzip, P.zip);
-	if (system(vcmd) != 0) {
+	render_progress(L("Checking the archive", "Проверяю архив"), 100, "", 0);
+	if (!Cheatdb_verify(&P, sum)) {
 		remove_tmpdir();
-		UI_showMessage(screen, "Downloaded archive is corrupt", 3000);
+		fprintf(stderr, "cheatdb: checksum does not match: %s\n", url);
+		UI_showMessage(screen, L("The archive is damaged. Try once more.", "Архив скачался с\u00a0ошибкой. Попробуйте ещё раз."), 3500);
 		return false;
 	}
 
@@ -115,30 +139,10 @@ static bool do_download(void) {
 		Cheatdb_extractFolder(&P, CHEATDB_MAP[i].folder, dest);
 		Cheatdb_appendManifest(&P, CHEATDB_MAP[i].folder, dest);
 	}
-
-	char lm[128];
-	if (Cheatdb_remoteLastModified(nx_ca_bundle_path(), lm, sizeof(lm)) <= 0)
-		snprintf(lm, sizeof(lm), "installed");
-	Cheatdb_writeDbVersion(&P, lm);
+	Cheatdb_writeDbVersion(&P, commit);
 	remove_tmpdir();
-	UI_showMessage(screen, "Done. Open a game and see Options > Cheats.", 2500);
+	UI_showMessage(screen, L("Done. Open the game anew: MENU > Cheats.", "Готово. Откройте игру заново: MENU → Читы."), 3000);
 	return true;
-}
-
-static void do_update(void) {
-	render_progress("Checking for updates...", -1, "", 0);
-	char remote[128];
-	int n = Cheatdb_remoteLastModified(nx_ca_bundle_path(), remote, sizeof(remote));
-	if (n <= 0) {
-		UI_showMessage(screen, "Could not check (WiFi?)", 3000);
-		return;
-	}
-	char cur[128] = {0};
-	Cheatdb_readDbVersion(&P, cur, sizeof(cur));
-	if (strcmp(remote, cur) == 0)
-		UI_showMessage(screen, "Cheat database is up to date", 2500);
-	else
-		do_download();
 }
 
 static void do_remove(void) {
@@ -149,34 +153,26 @@ static void do_remove(void) {
 }
 
 
-// ---- cheats for my games (NX Redux RU) -----------------------------------------
-static void mine_progress(const char* status, int pct, void* ud) {
+// ---- cheats for my games -------------------------------------------------------
+static bool mine_progress(const char* status, int pct, void* ud) {
 	(void)ud;
 	PAD_poll();
-	render_progress("Finding cheats for your games...", pct, status, 0);
-}
-static void result_card(TTF_Font* big, TTF_Font* small, int x, int y, int w, int h, int num, const char* label, SDL_Color c) {
-	SDL_FillRect(screen, &(SDL_Rect){x, y, w, h}, SDL_MapRGB(screen->format, 0x1C, 0x1C, 0x21));
-	char t[16];
-	snprintf(t, sizeof(t), "%d", num);
-	SDL_Surface* s = TTF_RenderUTF8_Blended(big, t, c);
-	if (s) {
-		SDL_BlitSurface(s, NULL, screen, &(SDL_Rect){x + (w - s->w) / 2, y + h / 2 - s->h + h / 10, 0, 0});
-		SDL_FreeSurface(s);
-	}
-	s = GFX_renderText(small, label, (SDL_Color){0x9A, 0x9A, 0xA4, 255});
-	if (s) {
-		SDL_BlitSurface(s, NULL, screen, &(SDL_Rect){x + (w - s->w) / 2, y + h / 2 + h / 10, 0, 0});
-		SDL_FreeSurface(s);
-	}
+	if (PAD_justPressed(BTN_B))
+		return false;
+	render_progress("Finding cheats for your games...", pct, status, 1);
+	return true;
 }
 static void do_mine(void) {
 	CheatdbMineResult r;
 	const char* sd = getenv("SDCARD_PATH") ? getenv("SDCARD_PATH") : "/mnt/SDCARD";
 	char roms[600];
 	snprintf(roms, sizeof(roms), "%s/Roms", sd);
-	if (CheatdbMine_run(&P, roms, mine_progress, NULL, &r) != 0 || (r.games == 0 && r.failed_consoles > 0)) {
-		UI_showMessage(screen, "GitHub did not answer. Check Wi-Fi or try again in an hour: GitHub allows only 60 requests an hour.", 4500);
+	if (CheatdbMine_run(&P, roms, mine_progress, NULL, &r) != 0) {
+		UI_showMessage(screen, L("The app is incomplete. Install it anew in Duck Shop.", "Приложение установлено не полностью. Поставьте его заново в\u00a0Утиной лавке."), 3500);
+		return;
+	}
+	if (r.offline && !r.added) {
+		UI_showMessage(screen, L("GitHub does not answer. Check Wi-Fi and try again.", "GitHub не\u00a0отвечает. Проверьте Wi-Fi и\u00a0попробуйте ещё раз."), 4000);
 		return;
 	}
 	int W = screen->w;
@@ -213,8 +209,8 @@ static void do_mine(void) {
 						   r.games ? (float)(r.added + r.already) / (float)r.games : 1.0f, BENTO_GREEN);
 			int by = top + BENTO_S(412), bh = Bento_bottom(screen) - by - BENTO_S(16);
 			int nw = (W - pad * 2) * 62 / 100, bw = W - pad * 2 - nw - g, bbh = (bh - g) / 2;
-			const char* note = r.failed_consoles ? "Some consoles were not checked: GitHub did not answer. Run it again later; what is downloaded stays."
-												 : "In a game: MENU > Options > Cheats.";
+			const char* note = r.stopped || r.failed ? L("Not everything was downloaded. Refresh to go on.", "Скачалось не\u00a0всё. Нажмите «Обновить», чтобы продолжить.")
+													 : L("Open the game anew: MENU > Cheats.", "Откройте игру заново: MENU → Читы.");
 			Bento_note(screen, pad, by, nw, bh, "Report", r.missing ? "Отчёты/Без читов.txt" : "", note);
 			Bento_button(screen, pad + nw + g, by, bw, bbh, "a", "Refresh", 1);
 			Bento_button(screen, pad + nw + g, by + bbh + g, bw, bh - bbh - g, "b", "Close", 0);
@@ -231,7 +227,9 @@ static void do_mine(void) {
 // ---- empty state ----------------------------------------------------------
 // Returns 1 for "my games" (A), 2 for the whole database (X), 0 to exit (B).
 static int empty_screen(void) {
-	char* btns[] = {"A", "MY GAMES", "X", "ALL", "B", "EXIT", NULL};
+	char sum[80];
+	bool all = Cheatdb_checksum(sum, sizeof(sum)); // the whole archive can be had
+	char* btns[] = {"A", "MY GAMES", all ? "X" : "B", all ? "ALL" : "EXIT", all ? "B" : NULL, "EXIT", NULL};
 	bool dirty = true;
 	IndicatorType ind = INDICATOR_NONE;
 	while (1) {
@@ -242,20 +240,17 @@ static int empty_screen(void) {
 			dirty = true;
 		if (PAD_justPressed(BTN_A))
 			return 1;
-		if (PAD_justPressed(BTN_X))
+		if (all && PAD_justPressed(BTN_X))
 			return 2;
 		if (PAD_justPressed(BTN_B))
 			return 0;
 		if (dirty) {
 			GFX_clear(screen);
 			UI_renderMenuBar(screen, TITLE);
-			// translated here: the letters change with the button layout
-			const char* en = "A: cheats only for the games on your card (quick). X: the whole database (256 MB).";
-			const char* tr = I18N_trs(en);
-			char hint[400];
-			snprintf(hint, sizeof(hint), "%s", caps_text(tr ? tr : en));
 			UI_renderEmptyStateButtons(screen, "No cheats installed yet",
-									   hint, btns);
+									   all ? L("For your games: quick. All of them: 180 MB on the card.", "Для ваших игр быстро, все займут 180\u00a0МБ.")
+										   : L("The app finds cheats for the games on the card.", "Приложение найдёт читы для игр на\u00a0карте."),
+									   btns);
 			GFX_flip(screen);
 			dirty = false;
 		} else
@@ -267,8 +262,10 @@ static int empty_screen(void) {
 // A small action list; the status summary is drawn in the menu bar subtitle
 // area via the list title. Returns when the user backs out (B).
 static void status_screen(void) {
-	const char* labels[] = {"Cheats for my games", "Check for updates", "Remove cheat database"};
-	int count = 3, selected = 0, scroll = 0;
+	char sum[80];
+	bool all = Cheatdb_checksum(sum, sizeof(sum));
+	const char* labels[] = {"Cheats for my games", all ? L("Download all cheats, 37 MB", "Скачать все читы, 37\u00a0МБ") : "Remove cheat database", "Remove cheat database"};
+	int count = all ? 3 : 2, selected = 0, scroll = 0;
 	bool dirty = true;
 	IndicatorType ind = INDICATOR_NONE;
 	while (1) {
@@ -284,8 +281,8 @@ static void status_screen(void) {
 		else if (PAD_justPressed(BTN_A)) {
 			if (selected == 0)
 				do_mine();
-			else if (selected == 1)
-				do_update();
+			else if (all && selected == 1)
+				do_download();
 			else
 				do_remove();
 			if (!Cheatdb_installed(&P))
@@ -318,6 +315,7 @@ int main(int argc, char* argv[]) {
 	(void)argv;
 	Cheatdb_initPaths(&P);
 
+	ru = I18N_enabled() != 0;
 	screen = GFX_init(MODE_MAIN);
 	PWR_pinToCores(CPU_CORE_EFFICIENCY);
 	InitSettings();

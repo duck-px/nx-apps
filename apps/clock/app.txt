@@ -1,4 +1,5 @@
 # Часы: см. README, раздел «Как устроено приложение»
+draft: yes (убрано из Лавки 31.12.2026)
 name_ru: Часы
 name_en: Clock
 pak: Clock.pak

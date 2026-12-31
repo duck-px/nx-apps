@@ -1,4 +1,5 @@
 # Темы: см. README, раздел «app.txt»
+draft: yes (убрано из Лавки 31.12.2026)
 name_ru: Темы
 name_en: Themes
 pak: Themes.pak

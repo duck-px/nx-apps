@@ -168,6 +168,30 @@ def picture(d, app_id, name, ext, out):
     return new
 
 
+def shop_line(out):
+    """The shop's own update (shop/, scripts/build_shop.sh): a comment line, which older shops skip. "" when there is none"""
+    p = os.path.join(ROOT, "shop", "app.txt")
+    if not os.path.isfile(p):
+        return ""
+    with open(p, encoding="utf-8") as f:
+        m = dict((k.strip(), v.strip()) for k, v in (l.split(":", 1) for l in f if ":" in l and not l.startswith("#")))
+    if m.get("draft"):
+        return ""
+    if not re.fullmatch(r"\d+(\.\d+)*", m.get("version", "")) or not m.get("min_fw") or not m.get("platform"):
+        die("shop/app.txt: version (like 1.2), min_fw and platform are needed")
+    files = tree_from_dir(os.path.join(ROOT, "shop", "pak"))
+    if sorted(files) != ["lavka", "lavka_ui.elf", "version.txt"]:
+        die("shop/pak is not complete: run scripts/build_shop.sh first")
+    data = make_zip({f"Duck Shop.pak/{k}": (v[0], k != "version.txt") for k, v in files.items()})
+    sha = hashlib.sha256(data).hexdigest()
+    name = f"duckshop-{m['version']}-{sha[:8]}.zip"
+    with open(os.path.join(out, name), "wb") as f:
+        f.write(data)
+    cells = [m["version"], name, sha, str(len(data)), m["min_fw"], m["platform"], esc(m.get("news_ru", "")), esc(m.get("news_en", ""))]
+    print(f"{'the shop':12} {m['version']:10} {len(data) / 1048576:6.2f} MB  {sha[:12]}")
+    return "#shop\t" + "\t".join(c.replace("\t", " ") for c in cells) + "\n"
+
+
 def build(fw_tag, releases_json, out):
     os.makedirs(out, exist_ok=True)
     fw_ver = re.sub(r"^.*-(ru\d+)$", r"\1", fw_tag) or fw_tag
@@ -207,6 +231,7 @@ def build(fw_tag, releases_json, out):
         f.write(f"#lavka 1\t{fw_tag}\n")
         f.write("#id\tname_ru\tname_en\tversion\tfile\tsha256\tzip_bytes\tsize_bytes\tpak\tmin_fw\timage\tdownloads\tdesc_ru\tdesc_en\tnews_ru\tnews_en"
                 "\tsection\tline_ru\tline_en\ticon_dark\ticon_light\tshot_dark\tshot_light\n")
+        f.write(shop_line(out))
         for r in rows:
             f.write("\t".join(c.replace("\t", " ") for c in r) + "\n")
     site(out, cards, fw_tag)

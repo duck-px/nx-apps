@@ -1,11 +1,10 @@
 #define _GNU_SOURCE
-// "Cheats for my games" (NX Redux RU): instead of the whole 256 MB cheats.zip,
-// look at the games on the card and fetch only their .cht files from the
-// libretro-database repository on GitHub:
-//   1. one api.github.com call lists the cht/ folders (and their tree ids),
-//   2. one more per console with games lists that folder's files,
-//   3. each game is matched by its title (tags, regions and "The" ignored),
-//   4. matches come from raw.githubusercontent.com (no rate limit).
+// "Cheats for my games": instead of the whole database, look at the games on the card and
+// fetch only their .cht files from the libretro-database repository on GitHub:
+//   1. cheats.idx next to the app lists every cheat file of the database and the commit it
+//      was made from (scripts/cheats.py), so nothing has to be asked over the network,
+//   2. each game is matched by its title (tags, regions and "The" ignored),
+//   3. matches come from raw.githubusercontent.com at that commit (no limit on requests).
 // Games with no cheat file are written to Отчёты/Без читов.txt. Every file added
 // goes into the manifest, so "Remove" takes them away like the full database.
 #include "cheatdb_mine.h"
@@ -20,14 +19,11 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "cjson/cJSON.h"
 #include "defines.h"
 #include "arcade_names.h"
 #include "wget_fetch.h"
 
-#define API_CHT "https://api.github.com/repos/libretro/libretro-database/contents/cht"
-#define API_TREE "https://api.github.com/repos/libretro/libretro-database/git/trees/"
-#define RAW_CHT "https://raw.githubusercontent.com/libretro/libretro-database/master/cht/"
+#define RAW_CHT "https://raw.githubusercontent.com/libretro/libretro-database/"
 
 // the folder a console tag reads its cheats from (as minarch does)
 static const char* cheat_tag(const char* tag) {
@@ -50,7 +46,7 @@ static const char* repo_folder(const char* tag) {
 // "The Legend of Zelda - A Link to the Past (USA) [!].sfc" -> "legendofzeldaalinktothepast"
 // A title as a matching key: lower-case letters and digits only, words joined.
 // Tags in brackets are cut; "the", "disney's" and similar filler words are
-// dropped; Roman numerals become digits ("III" = "3"); "&" counts as "and".
+// dropped, "and" and "&" too; Roman numerals become digits ("III" = "3").
 static void norm(const char* in, char* out, size_t sz) {
 	char t[512];
 	snprintf(t, sizeof(t), "%s", in);
@@ -62,24 +58,19 @@ static void norm(const char* in, char* out, size_t sz) {
 			*p = 0;
 			break;
 		}
-	static const char* drop[] = {"the", "disney", "disneys", "a", "s", NULL};
+	static const char* drop[] = {"the", "disney", "disneys", "a", "s", "and", NULL};
 	size_t o = 0;
 	const char* p = t;
 	while (*p && o + 1 < sz) {
-		while (*p && !isalnum((unsigned char)*p) && *p != '&')
+		while (*p && !isalnum((unsigned char)*p))
 			p++;
 		if (!*p)
 			break;
 		char w[64];
 		size_t n = 0;
-		if (*p == '&') {
-			snprintf(w, sizeof(w), "and");
-			p++;
-		} else {
-			while (*p && isalnum((unsigned char)*p) && n + 1 < sizeof(w))
-				w[n++] = (char)tolower((unsigned char)*p++);
-			w[n] = 0;
-		}
+		while (*p && isalnum((unsigned char)*p) && n + 1 < sizeof(w))
+			w[n++] = (char)tolower((unsigned char)*p++);
+		w[n] = 0;
 		bool skip = false;
 		for (int i = 0; drop[i]; i++)
 			if (!strcmp(w, drop[i]))
@@ -123,29 +114,9 @@ static void listing_free(Listing* l) {
 	free(l->keys);
 	memset(l, 0, sizeof(*l));
 }
-// NX Redux RU: GitHub's API allows 60 requests an hour per address and can be
-// slow over Wi-Fi, so every request is tried 3 times and each console's file
-// list is kept on the card (Cheats/.index/<folder>.txt) for a week. With a
-// fresh list no request is made at all; with an old one it is the fallback.
-#define INDEX_MAX_AGE (7 * 24 * 3600)
-static int fetch_retry(const char* url, int max, uint8_t** buf) {
-	for (int t = 0; t < 3; t++) {
-		int n = wget_fetch_alloc(url, max, buf);
-		if (n > 0 && *buf)
-			return n;
-		free(*buf);
-		*buf = NULL;
-		sleep(2 + t * 2);
-	}
-	return -1;
-}
-static char index_dir[700];
-static void index_path(const char* folder, char* out, size_t sz) {
-	snprintf(out, sz, "%s/%s.txt", index_dir, folder);
-}
-static void listing_add(Listing* l, const char* name, int* cap) {
+static void listing_put(Listing* l, const char* name, const char* title, int* cap) {
 	char k[256];
-	norm(name, k, sizeof(k));
+	norm(title, k, sizeof(k));
 	if (!k[0])
 		return;
 	if (l->n >= *cap) {
@@ -157,72 +128,47 @@ static void listing_add(Listing* l, const char* name, int* cap) {
 	l->keys[l->n] = strdup(k);
 	l->n++;
 }
-// 1 = loaded and fresh, 2 = loaded but older than a week, 0 = none
-static int load_index(const char* folder, Listing* l) {
+// A file may carry the names of several regions: "Bare Knuckle _ Streets of Rage (World).cht"
+// is found by either. "(Rumbles)" files only shake the console, they are no cheats.
+static void listing_add(Listing* l, const char* name, int* cap) {
+	if (strstr(name, "(Rumbles)"))
+		return;
+	listing_put(l, name, name, cap);
+	if (!strstr(name, " _ "))
+		return;
+	char t[512];
+	snprintf(t, sizeof(t), "%s", name);
+	char* e = strchr(t, '(');
+	if (e)
+		*e = 0;
+	for (char* p = t; p;) {
+		char* next = strstr(p, " _ ");
+		if (next)
+			*next = 0, next += 3;
+		listing_put(l, name, p, cap);
+		p = next;
+	}
+}
+// The files of one folder: the lines of cheats.idx between "=<folder>" and the next "="
+static bool load_index(const char* folder, Listing* l) {
 	memset(l, 0, sizeof(*l));
-	char path[900];
-	index_path(folder, path, sizeof(path));
-	struct stat st;
-	if (stat(path, &st) != 0)
-		return 0;
-	FILE* f = fopen(path, "r");
+	FILE* f = fopen(CHEATDB_INDEX, "r");
 	if (!f)
-		return 0;
+		return false;
 	char line[512];
 	int cap = 0;
+	bool in = false;
 	while (fgets(line, sizeof(line), f)) {
 		line[strcspn(line, "\r\n")] = 0;
-		if (line[0])
+		if (line[0] == '=') {
+			if (in)
+				break;
+			in = !strcmp(line + 1, folder);
+		} else if (in && line[0])
 			listing_add(l, line, &cap);
 	}
 	fclose(f);
-	if (!l->n)
-		return 0;
-	return (time(NULL) - st.st_mtime) < INDEX_MAX_AGE ? 1 : 2;
-}
-static void save_index(const char* folder, const Listing* l) {
-	char path[900], tmp[910];
-	index_path(folder, path, sizeof(path));
-	snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-	mkdir(index_dir, 0755);
-	FILE* f = fopen(tmp, "w");
-	if (!f)
-		return;
-	for (int i = 0; i < l->n; i++)
-		fprintf(f, "%s\n", l->names[i]);
-	fclose(f);
-	rename(tmp, path);
-}
-
-static bool fetch_listing(const char* sha, Listing* l) {
-	memset(l, 0, sizeof(*l));
-	char url[256];
-	snprintf(url, sizeof(url), "%s%s", API_TREE, sha);
-	uint8_t* buf = NULL;
-	int n = fetch_retry(url, 16 * 1024 * 1024, &buf);
-	if (n <= 0 || !buf)
-		return false;
-	cJSON* root = cJSON_ParseWithLength((const char*)buf, (size_t)n);
-	free(buf);
-	cJSON* tree = root ? cJSON_GetObjectItem(root, "tree") : NULL;
-	int cnt = tree ? cJSON_GetArraySize(tree) : 0;
-	l->names = calloc((size_t)(cnt ? cnt : 1), sizeof(char*));
-	l->keys = calloc((size_t)(cnt ? cnt : 1), sizeof(char*));
-	for (int i = 0; i < cnt; i++) {
-		cJSON* it = cJSON_GetArrayItem(tree, i);
-		cJSON* path = cJSON_GetObjectItem(it, "path");
-		if (!cJSON_IsString(path) || !strstr(path->valuestring, ".cht"))
-			continue;
-		char k[256];
-		norm(path->valuestring, k, sizeof(k));
-		if (!k[0])
-			continue;
-		l->names[l->n] = strdup(path->valuestring);
-		l->keys[l->n] = strdup(k);
-		l->n++;
-	}
-	cJSON_Delete(root);
-	return tree != NULL;
+	return l->n > 0;
 }
 
 // The cheat file for a game: same title; among several, the one whose region
@@ -265,6 +211,13 @@ static const char* best_match(const Listing* l, const char* game_file, const cha
 	return best;
 }
 
+static const char* exact_match(const Listing* l, const char* key) {
+	for (int i = 0; i < l->n; i++)
+		if (!strcmp(l->keys[i], key))
+			return l->names[i];
+	return NULL;
+}
+
 static int folder_tag(const char* name, char* tag, size_t sz) {
 	const char* o = strrchr(name, '(');
 	const char* c = o ? strchr(o, ')') : NULL;
@@ -292,11 +245,10 @@ static bool is_game(const char* d_name, bool is_dir) {
 
 int CheatdbMine_run(const CheatdbPaths* p, const char* roms, CheatdbMineProgress cb, void* ud, CheatdbMineResult* r) {
 	memset(r, 0, sizeof(*r));
-	if (cb)
-		cb("Looking at cheat lists on GitHub…", -1, ud);
-	snprintf(index_dir, sizeof(index_dir), "%s/.index", p->cheats_dir);
-	cJSON* top = NULL; // GitHub's folder list, fetched only when a console needs it
-	bool top_tried = false;
+	char commit[64];
+	if (!Cheatdb_commit(commit, sizeof(commit)))
+		return -1;
+	int failed_in_row = 0; // no connection: stop instead of waiting for every game
 
 	char missing_path[700];
 	// NX Redux RU: every report goes to one folder on the card
@@ -333,7 +285,7 @@ int CheatdbMine_run(const CheatdbPaths* p, const char* roms, CheatdbMineProgress
 	if (rd)
 		closedir(rd);
 
-	for (int ci = 0; ci < nc; ci++) {
+	for (int ci = 0; ci < nc && !r->stopped; ci++) {
 		char tag[32];
 		folder_tag(consoles[ci], tag, sizeof(tag));
 		const char* ctag = cheat_tag(tag);
@@ -363,52 +315,11 @@ int CheatdbMine_run(const CheatdbPaths* p, const char* roms, CheatdbMineProgress
 		}
 		char status[300];
 		snprintf(status, sizeof(status), "%s (%d/%d)", consoles[ci], ci + 1, nc);
-		if (cb)
-			cb(status, ci * 100 / nc, ud);
-		// the repo folder's listing: the card's copy if fresh, else GitHub (its
-		// tree id from the top listing), else the card's old copy
+		if (cb && !cb(status, ci * 100 / nc, ud))
+			r->stopped = true;
 		Listing l;
-		int cached = load_index(folder, &l);
-		bool have = cached == 1;
-		if (!have) {
-			if (!top_tried) {
-				top_tried = true;
-				uint8_t* buf = NULL;
-				int n = fetch_retry(API_CHT, 1024 * 1024, &buf);
-				if (n > 0 && buf) {
-					top = cJSON_ParseWithLength((const char*)buf, (size_t)n);
-					if (!cJSON_IsArray(top)) {
-						cJSON_Delete(top);
-						top = NULL;
-					}
-				}
-				free(buf);
-			}
-			const char* sha = NULL;
-			for (int i = 0; top && i < cJSON_GetArraySize(top); i++) {
-			cJSON* it = cJSON_GetArrayItem(top, i);
-			cJSON* nm = cJSON_GetObjectItem(it, "name");
-			cJSON* sh = cJSON_GetObjectItem(it, "sha");
-				if (cJSON_IsString(nm) && cJSON_IsString(sh) && !strcmp(nm->valuestring, folder))
-					sha = sh->valuestring;
-			}
-			Listing fresh;
-			memset(&fresh, 0, sizeof(fresh));
-			if (sha && fetch_listing(sha, &fresh) && fresh.n) {
-				listing_free(&l);
-				l = fresh;
-				save_index(folder, &l);
-				have = true;
-			} else {
-				listing_free(&fresh);
-				if (cached == 2)
-					have = true; // an old list still finds most games
-			}
-		}
-		if (!have) {
+		if (!load_index(folder, &l)) {
 			listing_free(&l);
-			r->failed_consoles++;
-			r->unchecked += ng;
 			for (int g = 0; g < ng; g++)
 				free(games[g]);
 			free(games);
@@ -424,13 +335,17 @@ int CheatdbMine_run(const CheatdbPaths* p, const char* roms, CheatdbMineProgress
 		if (arcade && !fbn)
 			fbn = ArcadeNames_load(RES_PATH "/arcade/FBN.txt");
 		bool header = false;
-		for (int g = 0; g < ng; g++) {
+		for (int g = 0; g < ng && !r->stopped; g++) {
 			r->games++;
 			char key[256];
 			// arcade zips are short names ("dino.zip"): match the full title
 			const char* title = arcade && fbn ? ArcadeNames_get(fbn, games[g]) : NULL;
 			norm(title && title[0] ? title : games[g], key, sizeof(key));
 			const char* hit = key[0] ? best_match(&l, games[g], key) : NULL;
+			if (!hit && arcade) { // the database names most arcade files after the zip too
+				norm(games[g], key, sizeof(key));
+				hit = key[0] ? exact_match(&l, key) : NULL;
+			}
 			if (!hit) {
 				r->missing++;
 				if (miss) {
@@ -443,7 +358,9 @@ int CheatdbMine_run(const CheatdbPaths* p, const char* roms, CheatdbMineProgress
 				continue;
 			}
 			char dest[1200];
-			if (arcade) { // named after the zip, the way the emulator looks it up
+			char hit_key[256];
+			norm(hit, hit_key, sizeof(hit_key));
+			if (arcade || strcmp(hit_key, key)) { // under another title the emulator would not find it: named after the game's file
 				char stem[400];
 				snprintf(stem, sizeof(stem), "%s", games[g]);
 				char* d = strrchr(stem, '.');
@@ -460,20 +377,28 @@ int CheatdbMine_run(const CheatdbPaths* p, const char* roms, CheatdbMineProgress
 			char ef[600], en[600], url[1400];
 			enc(folder, ef, sizeof(ef));
 			enc(hit, en, sizeof(en));
-			snprintf(url, sizeof(url), "%s%s/%s", RAW_CHT, ef, en);
+			snprintf(url, sizeof(url), "%s%s/cht/%s/%s", RAW_CHT, commit, ef, en);
 			if (cb) {
 				char det[400];
 				snprintf(det, sizeof(det), "%s (%d/%d) — %s", consoles[ci], ci + 1, nc, hit);
-				cb(det, (ci * 100 + g * 100 / ng) / nc, ud);
+				if (!cb(det, (ci * 100 + g * 100 / ng) / nc, ud)) {
+					r->games--;
+					r->stopped = true;
+					break;
+				}
 			}
 			if (wget_download_file(url, dest, NULL, NULL, NULL, NULL) > 0 ||
 				(sleep(1), wget_download_file(url, dest, NULL, NULL, NULL, NULL) > 0)) {
+				failed_in_row = 0;
 				r->added++;
 				if (man)
 					fprintf(man, "%s\n", dest);
 			} else {
+				fprintf(stderr, "cheatdb: not downloaded: %s\n", url);
 				remove(dest);
-				r->missing++;
+				r->failed++;
+				if (++failed_in_row >= 3)
+					r->stopped = r->offline = true;
 				if (miss) {
 					if (!header) {
 						fprintf(miss, "\n[%s]\n", consoles[ci]);
@@ -488,7 +413,6 @@ int CheatdbMine_run(const CheatdbPaths* p, const char* roms, CheatdbMineProgress
 			free(games[g]);
 		free(games);
 	}
-	cJSON_Delete(top);
 	if (miss)
 		fclose(miss);
 	if (man)

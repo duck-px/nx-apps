@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "cheatdb_data.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -206,33 +207,42 @@ void Cheatdb_removeAll(const CheatdbPaths* p) {
 	remove(p->dbver);
 }
 
-// wget TLS flags: verify against ca_bundle when given (--check-certificate=on
-// is required: the vendored wget defaults to no checks, and --ca-certificate
-// alone doesn't turn them on), else no verification. A path holding a quote
-// can't be passed safely inside the single-quoted shell word, so it counts
-// as no bundle.
-static void wget_tls_flags(const char* ca_bundle, char* out, size_t n) {
-	if (ca_bundle && *ca_bundle && !strchr(ca_bundle, '\''))
-		snprintf(out, n, "--check-certificate=on --ca-certificate='%s'", ca_bundle);
-	else
-		snprintf(out, n, "--no-check-certificate");
+// The first word of the file's first line that is `len` hex digits
+static bool hex_word(const char* path, size_t len, char* out, size_t n) {
+	out[0] = '\0';
+	FILE* f = fopen(path, "r");
+	if (!f)
+		return false;
+	char line[256] = "";
+	bool ok = false;
+	if (fgets(line, sizeof(line), f))
+		for (char *save = NULL, *w = strtok_r(line, " \t\r\n", &save); w && !ok; w = strtok_r(NULL, " \t\r\n", &save))
+			if (strlen(w) == len && strspn(w, "0123456789abcdef") == len && len < n) {
+				snprintf(out, n, "%s", w);
+				ok = true;
+			}
+	fclose(f);
+	return ok;
+}
+bool Cheatdb_commit(char* out, size_t n) {
+	return hex_word(CHEATDB_INDEX, 40, out, n);
+}
+bool Cheatdb_checksum(char* out, size_t n) {
+	return hex_word(CHEATDB_SUM, 64, out, n);
 }
 
-// Probe remote Last-Modified via `wget -S --spider`. Returns length (0 = unknown).
-int Cheatdb_remoteLastModified(const char* ca_bundle, char* out, size_t n) {
-	out[0] = '\0';
-	char tls[640];
-	wget_tls_flags(ca_bundle, tls, sizeof(tls));
-	char cmd[1536];
-	snprintf(cmd, sizeof(cmd),
-			 "wget -S --spider %s --timeout=30 --tries=1 '%s' 2>&1 "
-			 "| sed -n 's/.*[Ll]ast-[Mm]odified: *//p' | head -1 | tr -d '\\r'",
-			 tls, CHEATDB_URL);
+// 7-Zip counts the checksum: the tool that unpacks the archive is there anyway
+bool Cheatdb_verify(const CheatdbPaths* p, const char* sum) {
+	char cmd[1300];
+	snprintf(cmd, sizeof(cmd), "'%s' h -scrcSHA256 '%s' 2>/dev/null", p->unzip, p->zip);
 	FILE* in = popen(cmd, "r");
 	if (!in)
-		return 0;
-	if (fgets(out, (int)n, in))
-		out[strcspn(out, "\r\n")] = '\0';
+		return false;
+	char line[600];
+	bool same = false;
+	while (fgets(line, sizeof(line), in))
+		if (strcasestr(line, sum))
+			same = true;
 	pclose(in);
-	return (int)strlen(out);
+	return same;
 }

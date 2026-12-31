@@ -3,13 +3,13 @@ name_ru: PortMaster
 name_en: PortMaster
 pak: PortMaster.addon
 from: repo
-version: 1.0
+version: 1.0.1
 size_mb: 420
 min_fw: ru39
 section: games
 line_ru: Сотни игр с ПК
 line_en: Hundreds of PC games
-desc_ru: Магазин портов: сотни игр с ПК, готовых к запуску на приставке. Поставленные порты появляются в разделе Ports. Скачает около 120 МБ, во время установки нужно 600 МБ свободного места.
-desc_en: Ports store: hundreds of PC games ready to run on the console. Installed ports appear under Ports. Downloads about 120 MB and needs 600 MB free while it installs.
-news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда. Порты и сохранения остаются на месте.
-news_en: Came from the firmware's Xtras before; now the shop installs and updates it. Your ports and saves stay.
+desc_ru: Магазин портов: сотни игр с ПК. Многие запускаются сразу, а некоторым нужны файлы из вашей копии игры: их кладут в папку порта в Roms/Ports (PORTS)/.ports. Что нужно порту, написано на portmaster.games. Скачает около 120 МБ, для установки нужно 600 МБ.
+desc_en: Ports store: hundreds of PC games. Many run at once, some need files from your own copy of the game, put into the folder of the port. portmaster.games says what each port needs. Downloads about 120 MB and needs 600 MB free while it installs.
+news_ru: В описании сказано, каким портам нужны свои файлы игры.
+news_en: The description says which ports need files of your own.

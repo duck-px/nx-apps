@@ -91,11 +91,11 @@ static void mode_guides(void) {
 	FILE* f = fopen(out, "w");
 	if (f)
 		fprintf(f,
-				"# Шпаргалки для моих игр (NX Redux · Русское издание+)\n"
+				"# Шпаргалки для моих игр (DuckPX)\n"
 				"#\n"
 				"# Как пользоваться: отправьте этот файл целиком в любой ИИ-чат (Claude, ChatGPT, Gemini)\n"
 				"# вместе с просьбой ниже. Готовые файлы положите на карту по указанным путям —\n"
-				"# в игре они откроются через MENU → Параметры → Шпаргалка.\n"
+				"# в игре они откроются через MENU → Шпаргалка.\n"
 				"#\n"
 				"# ---- Просьба для ИИ ----\n"
 				"# Напиши шпаргалки на русском для игр из списка ниже. Для каждой игры — отдельный\n"
@@ -198,7 +198,7 @@ static void mode_guides(void) {
 							   L("Free some space on the card and open Cheat Sheets again.", "Освободите место на карте и откройте «Шпаргалки» снова."));
 				Bento_step(screen, pad + nw + g, by, sw, sh, 1, L("Put the sheets into Guides", "Положите ответы в Guides"));
 				Bento_step(screen, pad + nw + g, by + sh + g, sw, bh - sh - g, 2,
-						   L("In a game: MENU > Options > Cheat Sheet", "В игре: MENU → Параметры → Шпаргалка"));
+						   L("In a game: MENU > Cheat Sheet", "В игре: MENU → Шпаргалка"));
 			}
 			Bento_footer(screen, L("b:close", "b:закрыть"));
 			GFX_flip(screen);

@@ -2,8 +2,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define CHEATDB_URL "https://buildbot.libretro.com/assets/frontend/cheats.zip"
-#define CHEATDB_NEED_KB 262144 // ~256 MB free-space floor for the unpack
+// cheats.idx, next to the app: every cheat file of the database and the commit it is from (scripts/cheats.py).
+// cheats.sha256: the checksum of the whole archive, put there by the shop's build; without it there is no "all".
+#define CHEATDB_INDEX "cheats.idx"
+#define CHEATDB_SUM "cheats.sha256"
+#define CHEATDB_RELEASES "https://github.com/duck-px/nx-apps/releases/download/cheats-"
+#define CHEATDB_ZIP_BYTES 38630861LL // about: only for "12 of 37 MB"
+#define CHEATDB_NEED_KB (300 * 1024) // the archive (37 MB) and what it holds, on the card's large clusters
 
 typedef struct {
 	char cheats_dir[512]; // $CHEATS_PATH, else $SDCARD_PATH/Cheats
@@ -31,6 +36,6 @@ void Cheatdb_truncateManifest(const CheatdbPaths* p);
 int Cheatdb_extractFolder(const CheatdbPaths* p, const char* folder, const char* destdir);
 int Cheatdb_appendManifest(const CheatdbPaths* p, const char* folder, const char* destdir);
 void Cheatdb_removeAll(const CheatdbPaths* p);
-// ca_bundle: CA bundle to verify TLS against (nx_ca_bundle_path()), or NULL
-// on a card without one (falls back to no verification, like wget_fetch.c).
-int Cheatdb_remoteLastModified(const char* ca_bundle, char* out, size_t n);
+bool Cheatdb_commit(char* out, size_t n); // the commit the index is from
+bool Cheatdb_checksum(char* out, size_t n); // of the whole archive, 64 hex digits
+bool Cheatdb_verify(const CheatdbPaths* p, const char* sum);
