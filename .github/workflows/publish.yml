@@ -1,14 +1,13 @@
 ---
 # Утиная лавка: собирает каталог приложений, подписывает его и публикует.
 #
-# 1. Берёт nx-apps-paks-tg5040.zip из последнего выпуска прошивки (duck-px/nx-redux-ru):
-#    там приложения, собранные вместе с прошивкой. Приложения с исходниками здесь
-#    (apps/<id>/src) собирает сама: scripts/build_native.sh, прошивка для этого не меняется.
+# 1. Собирает приложения с исходниками здесь (apps/<id>/src): scripts/build_native.sh.
+#    От прошивки (duck-px/duckpx) нужен только номер последнего выпуска.
 # 2. Для каждой папки apps/<id> делает архив <id>-<версия>-<хеш>.zip и строку каталога.
 # 3. Подписывает catalog.tsv ключом из секрета LAVKA_SIGNING_KEY (Ed25519) и сверяет подпись
 #    с открытым ключом, зашитым в прошивку (если не совпала — ничего не публикуется).
 # 4. Изменились архивы — новый выпуск (Release) с пометкой Latest; не изменились — в последнем
-#    выпуске обновляются только каталог и подпись (свежие счётчики скачиваний).
+#    выпуске обновляются картинки, каталог и подпись (свежие счётчики скачиваний).
 # 5. Витрина на GitHub Pages.
 #
 # Запуск: сам после правки apps/, scripts/ или этого файла; каждый день (новая прошивка, счётчики);
@@ -38,8 +37,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FIRMWARE_REPO: duck-px/nx-redux-ru
-  PLATFORM: tg5040
+  FIRMWARE_REPO: duck-px/duckpx
   # the public half of the signing key; the firmware has the same (workspace/all/lavka/src/main.rs)
   PUBLIC_KEY_HEX: d90d269828e72664dfeeb6f616f4e02072b3729a15424bfeecb3a106d40268f7
 
@@ -52,14 +50,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5.0.0
 
-      - name: The apps of the latest firmware
+      - name: The latest firmware
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG=$(gh release view --repo "$FIRMWARE_REPO" --json tagName -q .tagName)
           echo "FW_TAG=$TAG" >> "$GITHUB_ENV"
-          gh release download "$TAG" --repo "$FIRMWARE_REPO" --pattern "nx-apps-paks-$PLATFORM.zip" --dir fw
-          ls -la fw
 
       - name: Download counts
         env:
@@ -70,7 +66,7 @@ jobs:
         run: sh scripts/build_native.sh "$RUNNER_TEMP/native"
 
       - name: Build the catalog and the archives
-        run: python3 -I scripts/build_catalog.py "fw/nx-apps-paks-$PLATFORM.zip" "$FW_TAG" releases.json dist
+        run: python3 -I scripts/build_catalog.py "$FW_TAG" releases.json dist
 
       - name: Sign
         env:
@@ -109,6 +105,8 @@ jobs:
           if [ -n "$OLD" ] && [ "$OLD" = "$NEW" ]; then
             LATEST=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName)
             echo "Архивы не изменились: обновляю каталог в $LATEST"
+            # the pictures first: the catalog names them
+            gh release upload "$LATEST" dist/*.png dist/*.webp --clobber --repo "${{ github.repository }}"
             gh release upload "$LATEST" dist/catalog.tsv dist/catalog.sig --clobber --repo "${{ github.repository }}"
           else
             TAG="apps-${{ github.run_number }}"
@@ -116,11 +114,11 @@ jobs:
               echo "**Утиная лавка** — каталог для прошивки ${FW_TAG}."
               echo
               echo "Приложения ставятся с приставки: Приложения → Утиная лавка."
-              echo "Без Wi-Fi: скачайте архив приложения отсюда, положите в папку «Утиная лавка/Входящие» на карте и откройте Лавку → «Входящие»."
+              echo "Без Wi-Fi: скачайте архив приложения отсюда, положите в папку «Утиная лавка/Входящие» на карте и откройте Лавку, раздел «Мои»."
               echo
               grep -v '^#' dist/catalog.tsv | awk -F '\t' '{ printf "- %s — v%s\n", $2, $4 }'
             } > notes.md
-            gh release create "$TAG" dist/*.zip dist/*.png dist/catalog.tsv dist/catalog.sig \
+            gh release create "$TAG" dist/*.zip dist/*.png dist/*.webp dist/catalog.tsv dist/catalog.sig \
               --repo "${{ github.repository }}" --title "Утиная лавка · $TAG" --notes-file notes.md --latest
           fi
 
