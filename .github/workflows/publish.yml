@@ -22,6 +22,7 @@ on:
     paths:
       - "apps/**"
       - "scripts/**"
+      - "shop/**"
       - ".github/workflows/publish.yml"
   schedule:
     - cron: "37 3 * * *"
@@ -65,6 +66,30 @@ jobs:
       - name: Build the apps whose sources are here
         run: sh scripts/build_native.sh "$RUNNER_TEMP/native"
 
+      - name: Build the shop itself (when shop/app.txt has an update of it)
+        run: |
+          [ ! -f scripts/build_shop.sh ] || sh scripts/build_shop.sh "$RUNNER_TEMP/shop"
+
+      # the whole cheat database (37 MB) lives in a release of its own, made once for each apps/cheatdb/pak/cheats.idx;
+      # its checksum goes into the app, and so under the signature of the catalog
+      - name: The archive of "Cheat Database"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -f apps/cheatdb/pak/cheats.idx ] || exit 0
+          COMMIT=$(head -n 1 apps/cheatdb/pak/cheats.idx | cut -f2)
+          TAG="cheats-$(printf '%.8s' "$COMMIT")"
+          mkdir -p "$RUNNER_TEMP/cheats"
+          cd "$RUNNER_TEMP/cheats"
+          if ! gh release download "$TAG" --repo "${{ github.repository }}" --pattern cheats.sha256; then
+            curl -fsSL --retry 3 -o db.zip "https://codeload.github.com/libretro/libretro-database/zip/$COMMIT"
+            python3 -I "$GITHUB_WORKSPACE/scripts/cheats.py" zip db.zip cheats.zip
+            sha256sum cheats.zip > cheats.sha256
+            gh release create "$TAG" cheats.zip cheats.sha256 --repo "${{ github.repository }}" --latest=false \
+              --title "База читов · $TAG" --notes "Читы libretro-database (CC BY-SA 4.0), коммит $COMMIT. Их скачивает приложение «База читов»."
+          fi
+          cp cheats.sha256 "$GITHUB_WORKSPACE/apps/cheatdb/pak/cheats.sha256"
+
       - name: Build the catalog and the archives
         run: python3 -I scripts/build_catalog.py "$FW_TAG" releases.json dist
 
@@ -99,9 +124,9 @@ jobs:
           # the archives in the current catalog (if there is one)
           OLD=""
           if gh release download --repo "${{ github.repository }}" --pattern catalog.tsv --dir old 2>/dev/null; then
-            OLD=$(grep -v '^#' old/catalog.tsv | cut -f5 | sort | tr '\n' ' ')
+            OLD=$({ grep -v '^#' old/catalog.tsv | cut -f5; sed -n 's/^#shop\t//p' old/catalog.tsv | cut -f2; } | sort | tr '\n' ' ')
           fi
-          NEW=$(grep -v '^#' dist/catalog.tsv | cut -f5 | sort | tr '\n' ' ')
+          NEW=$({ grep -v '^#' dist/catalog.tsv | cut -f5; sed -n 's/^#shop\t//p' dist/catalog.tsv | cut -f2; } | sort | tr '\n' ' ')
           if [ -n "$OLD" ] && [ "$OLD" = "$NEW" ]; then
             LATEST=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName)
             echo "Архивы не изменились: обновляю каталог в $LATEST"
@@ -114,7 +139,7 @@ jobs:
               echo "**Утиная лавка** — каталог для прошивки ${FW_TAG}."
               echo
               echo "Приложения ставятся с приставки: Приложения → Утиная лавка."
-              echo "Без Wi-Fi: скачайте архив приложения отсюда, положите в папку «Утиная лавка/Входящие» на карте и откройте Лавку, раздел «Мои»."
+              echo "Без Wi-Fi: скачайте архив приложения отсюда, положите в папку «Утиная лавка/Входящие» на карте и откройте Лавку, раздел «Установленные»."
               echo
               grep -v '^#' dist/catalog.tsv | awk -F '\t' '{ printf "- %s — v%s\n", $2, $4 }'
             } > notes.md
