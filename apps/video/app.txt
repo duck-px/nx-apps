@@ -7,6 +7,9 @@ build: mediaplayer/mediaplayer.elf
 rust: iptvcheck
 version: 1.0
 min_fw: ru33
+section: media
+line_ru: Фильмы с карты и телеканалы
+line_en: Films from the card and TV
 desc_ru: Видео с карты и телеканалы через интернет. Проверка каналов написана на Rust — быстрая, лишние каналы убирает сама.
 desc_en: Videos from the card and TV channels online, with a fast channel check.
 news_ru: Теперь собирается в Лавке, отдельно от прошивки, и обновляется отсюда. Избранные каналы и место в видео сохраняются.

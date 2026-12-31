@@ -3,9 +3,12 @@ name_ru: Русские названия
 name_en: Russian game titles
 pak: Русские названия.pak
 from: repo
-version: 1.0.1
+version: 1.0.2
 min_fw: ru33
-desc_ru: Показывает около 900 известных игр по-русски: «Танчики», «Утиные истории», «Червяк Джим». Файлы не переименовываются, пишется только map.txt. После установки открой «Русские названия» в Приложениях.
+section: play
+line_ru: 900 известных игр по-русски
+line_en: 900 known games in Russian
+desc_ru: Показывает около 900 известных игр по-русски: «Танчики», «Утиные истории», «Червяк Джим». Файлы не переименовываются, пишется только map.txt. После установки откройте «Русские названия» в Приложениях.
 desc_en: Shows about 900 known games with Russian titles. Files are not renamed.
-news_ru: Подсказки внизу экрана показывают те буквы, что напечатаны на кнопках, и при раскладке Xbox тоже.
-news_en: The hints name the letters printed on the buttons with the Xbox layout too.
+news_ru: Отчёт об играх без названия теперь отправляют в проект DuckPX.
+news_en: The report on games without a title now goes to the DuckPX project.

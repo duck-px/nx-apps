@@ -5,6 +5,9 @@ pak: Cheat Sheets.pak
 from: repo
 version: 1.0.2
 min_fw: ru33
+section: play
+line_ru: Советы прямо во время игры
+line_en: Hints right in the game
 desc_ru: Показывает, к каким играм нет шпаргалок, и готовит просьбу для ИИ, чтобы их написать. Готовые шпаргалки открываются во время игры: MENU → Параметры → Шпаргалка.
 desc_en: Shows which games have no cheat sheet and writes a request for an AI to make them. Sheets open in a game: MENU > Options > Cheat Sheet.
 news_ru: Подсказки внизу экрана показывают те буквы, что напечатаны на кнопках, и при раскладке Xbox тоже.

@@ -6,6 +6,9 @@ from: repo
 version: 1.0
 size_mb: 20
 min_fw: ru39
+section: games
+line_ru: Фанатские игры
+line_en: Fan games
 desc_ru: Добавляет в PortMaster каталог Retro Handheld Ports: игры на GameMaker, RPG Maker и Solarus, среди них много фанатских. Скачает около 10 МБ. Сначала установите PortMaster.
 desc_en: Adds the Retro Handheld Ports catalog to PortMaster: GameMaker, RPG Maker and Solarus games, many of them fan-made. Downloads about 10 MB. Needs PortMaster.
 news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда.

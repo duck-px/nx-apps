@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Duck Shop (Утиная лавка): build the catalog and the app archives.
 
-    build_catalog.py <firmware apps zip> <firmware tag> <releases.json> <out dir>
-    build_catalog.py --app <id> <out dir>      only the archive of an app kept here (from: repo), to try on a device
+    build_catalog.py <firmware tag> <releases.json> <out dir>
+    build_catalog.py --app <id> <out dir>      only the archive of one app, to try on a device
 
-<firmware apps zip>  nx-apps-paks-tg5040.zip from the latest NX Redux RU release (Tools/<App>.pak/...)
-<firmware tag>       that release's tag, e.g. v2.5.1-ru30 (an app without its own version gets "ru30")
+<firmware tag>       the latest release of the firmware, e.g. v2.5.1-ru45 (an app without its own version gets "ru45")
 <releases.json>      this repository's releases (gh api), for the download counts; "-" for none
-<out dir>            gets catalog.tsv, <id>-<version>-<hash>.zip, <id>.png and site/index.html
+<out dir>            gets catalog.tsv, <id>-<version>-<hash>.zip, the pictures and site/index.html
 
 Archives are deterministic (sorted entries, fixed dates), so an unchanged app keeps its checksum
 and the device does not offer it as an update. Standard library only.
@@ -24,7 +23,11 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIELDS = ["draft", "name_ru", "name_en", "pak", "from", "build", "rust", "version", "size_mb", "min_fw", "desc_ru", "desc_en", "news_ru", "news_en"]
+FIELDS = ["draft", "name_ru", "name_en", "pak", "from", "build", "rust", "version", "size_mb", "min_fw", "section", "line_ru", "line_en", "desc_ru", "desc_en", "news_ru", "news_en"]
+SECTIONS = ("play", "media", "games", "look")
+# the shop's pictures: the app's icon 480x360 on a clear ground, a piece of its own screen 572x472 (it takes the ground's
+# colour from its top left corner); no icon-light: icon-dark serves both themes, no shot-light: the icon is shown
+PICTURES = ("icon-dark", "icon-light", "shot-dark", "shot-light")
 DATE = (2020, 1, 1, 0, 0, 0)
 
 
@@ -53,21 +56,9 @@ def read_app(d):
             die(f"{d}: no {k}")
     if not safe(meta["pak"]) or not meta["pak"].endswith((".pak", ".addon")):
         die(f"{d}: bad pak name")
+    if meta["section"] and meta["section"] not in SECTIONS:
+        die(f"{d}: section must be one of {', '.join(SECTIONS)}")
     return meta
-
-
-def tree_from_zip(z, prefix):
-    """files under prefix in the firmware zip: {relative path: (bytes, executable)}"""
-    out = {}
-    for info in z.infolist():
-        if info.is_dir() or not info.filename.startswith(prefix):
-            continue
-        rel = info.filename[len(prefix):]
-        if not rel:
-            continue
-        mode = (info.external_attr >> 16) & 0o777
-        out[rel] = (z.read(info), bool(mode & 0o111) or rel.endswith(".sh") or rel.endswith(".elf"))
-    return out
 
 
 def tree_from_dir(d):
@@ -128,31 +119,23 @@ def downloads(releases_json):
     return counts
 
 
-def app_entries(app_id, d, m, z):
-    """{archive path: (bytes, executable)} of one app; z: the firmware's zip or None"""
-    src = m["from"]
-    if src == "repo":
-        files = tree_from_dir(os.path.join(d, "pak"))
-        # an app built here is nothing without its programs (scripts/build_native.sh puts them there)
-        need = [m["rust"]] if m["rust"] else []
-        if m["build"]:
-            need.append(m["build"].split("/")[-1])
-        elif os.path.isdir(os.path.join(d, "src")):
-            need.append(f"{app_id}.elf")
-        for n in need:
-            if n not in files:
-                die(f"{app_id}: no {n} in pak/: run scripts/build_native.sh first")
-    elif z is None:
-        die(f"{app_id}: comes with the firmware")
-    elif src == "firmware":
-        files = tree_from_zip(z, f"Tools/{m['pak']}/")
-    elif src.startswith("xtras:"):
-        files = tree_from_zip(z, f"Tools/Xtras.pak/catalog/{src[6:]}/pak/")
-    else:
-        die(f"{app_id}: from must be firmware, xtras:<id> or repo")
+def app_entries(app_id, d, m):
+    """{archive path: (bytes, executable)} of one app"""
+    if m["from"] != "repo":
+        die(f"{app_id}: from must be repo")
+    files = tree_from_dir(os.path.join(d, "pak"))
+    # an app built here is nothing without its programs (scripts/build_native.sh puts them there)
+    need = [m["rust"]] if m["rust"] else []
+    if m["build"]:
+        need.append(m["build"].split("/")[-1])
+    elif os.path.isdir(os.path.join(d, "src")):
+        need.append(f"{app_id}.elf")
+    for n in need:
+        if n not in files:
+            die(f"{app_id}: no {n} in pak/: run scripts/build_native.sh first")
     main = "install.sh" if m["pak"].endswith(".addon") else "launch.sh"
     if main not in files:
-        die(f"{app_id}: {src} has no {main} for {m['pak']}")
+        die(f"{app_id}: no {main} in pak/")
     entries = {f"{m['pak']}/{k}": v for k, v in files.items()}
     links = os.path.join(d, "links")
     if os.path.isdir(links):
@@ -167,15 +150,28 @@ def one(app_id, out):
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f"{app_id}-{m['version'] or 'test'}.zip")
     with open(path, "wb") as f:
-        f.write(make_zip(app_entries(app_id, d, m, None)))
+        f.write(make_zip(app_entries(app_id, d, m)))
     print(path)
 
 
-def build(fw_zip, fw_tag, releases_json, out):
+def picture(d, app_id, name, ext, out):
+    """copies apps/<id>/<name>.<ext> to the release; a new picture gets a new name. "" when there is none"""
+    p = os.path.join(d, f"{name}.{ext}")
+    if not os.path.isfile(p):
+        return ""
+    with open(p, "rb") as f:
+        data = f.read()
+    kind = "" if name == "image" else f"{name}-"
+    new = f"{app_id}-{kind}{hashlib.sha256(data).hexdigest()[:8]}.{ext}"
+    with open(os.path.join(out, new), "wb") as f:
+        f.write(data)
+    return new
+
+
+def build(fw_tag, releases_json, out):
     os.makedirs(out, exist_ok=True)
     fw_ver = re.sub(r"^.*-(ru\d+)$", r"\1", fw_tag) or fw_tag
     counts = downloads(releases_json)
-    z = zipfile.ZipFile(fw_zip)
     rows, cards = [], []
     apps_dir = os.path.join(ROOT, "apps")
     # in the order of their Russian names, as the shop and the showcase list them
@@ -189,7 +185,7 @@ def build(fw_zip, fw_tag, releases_json, out):
         if m["draft"]:
             print(f"{app_id:12} draft, not in the shop yet")
             continue
-        entries = app_entries(app_id, d, m, z)
+        entries = app_entries(app_id, d, m)
         data = make_zip(entries)
         sha = hashlib.sha256(data).hexdigest()
         version = m["version"] or fw_ver
@@ -199,20 +195,18 @@ def build(fw_zip, fw_tag, releases_json, out):
         size = sum(len(v[0]) for k, v in entries.items() if not k.startswith(".lavka/"))
         if m["size_mb"]:
             size = int(m["size_mb"]) * 1048576  # an add-on: what it takes once it is set up
-        image = ""
-        if os.path.isfile(os.path.join(d, "image.png")):
-            with open(os.path.join(d, "image.png"), "rb") as f:
-                img = f.read()
-            image = f"{app_id}-{hashlib.sha256(img).hexdigest()[:8]}.png"  # a new picture gets a new name
-            with open(os.path.join(out, image), "wb") as f:
-                f.write(img)
+        image = picture(d, app_id, "image", "png", out)  # firmware up to ru44 and the showcase
+        dark, light, shot_dark, shot_light = (picture(d, app_id, n, "webp", out) for n in PICTURES)
         rows.append([app_id, m["name_ru"], m["name_en"], version, fname, sha, str(len(data)), str(size), m["pak"], m["min_fw"],
-                     image, str(counts.get(app_id, 0)), esc(m["desc_ru"]), esc(m["desc_en"]), esc(m["news_ru"]), esc(m["news_en"])])
+                     image, str(counts.get(app_id, 0)), esc(m["desc_ru"]), esc(m["desc_en"]), esc(m["news_ru"]), esc(m["news_en"]),
+                     # only at the end of a line: older firmware reads the first 16 columns
+                     m["section"], esc(m["line_ru"]), esc(m["line_en"]), dark, light or dark, shot_dark, shot_light])
         cards.append(dict(id=app_id, file=fname, m=m, version=version, zip=len(data), size=size, image=image, dl=counts.get(app_id, 0)))
         print(f"{app_id:12} {version:10} {len(data) / 1048576:6.2f} MB  {sha[:12]}  {m['pak']}")
     with open(os.path.join(out, "catalog.tsv"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"#lavka 1\t{fw_tag}\n")
-        f.write("#id\tname_ru\tname_en\tversion\tfile\tsha256\tzip_bytes\tsize_bytes\tpak\tmin_fw\timage\tdownloads\tdesc_ru\tdesc_en\tnews_ru\tnews_en\n")
+        f.write("#id\tname_ru\tname_en\tversion\tfile\tsha256\tzip_bytes\tsize_bytes\tpak\tmin_fw\timage\tdownloads\tdesc_ru\tdesc_en\tnews_ru\tnews_en"
+                "\tsection\tline_ru\tline_en\ticon_dark\ticon_light\tshot_dark\tshot_light\n")
         for r in rows:
             f.write("\t".join(c.replace("\t", " ") for c in r) + "\n")
     site(out, cards, fw_tag)
@@ -260,14 +254,14 @@ def site(out, cards, fw_tag):
             f'<p class="meta">{html.escape(ver(c["version"]))} · на карте {mb(c["size"])}{dl}</p>'
             f'<p>{html.escape(m["desc_ru"])}</p>{news}'
             f'<a class="btn" href="{dl_base}{html.escape(c["file"])}">Скачать архив · {mb(c["zip"])}</a></div></article>')
-    banner_html = ('<img class="banner" src="banner.jpg" alt="Утиная лавка — магазин приложений для NX Redux · Русское издание+" '
+    banner_html = ('<img class="banner" src="banner.jpg" alt="Утиная лавка — магазин приложений для DuckPX" '
                    'width="2400" height="1200" fetchpriority="high">') if has_banner else ""
     page = f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Утиная лавка — приложения для NX Redux · Русское издание+</title>
-<meta name="description" content="Магазин приложений для прошивки NX Redux · Русское издание+: каждое приложение отдельно, с подписанным каталогом, обновлениями и откатом версий.">
+<title>Утиная лавка — приложения для DuckPX</title>
+<meta name="description" content="Магазин приложений для прошивки DuckPX: каждое приложение отдельно, с подписанным каталогом, обновлениями и откатом версий.">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0a0a0c">
-<meta property="og:title" content="Утиная лавка"><meta property="og:description" content="Магазин приложений для NX Redux · Русское издание+">
+<meta property="og:title" content="Утиная лавка"><meta property="og:description" content="Магазин приложений для DuckPX">
 <meta property="og:image" content="https://duck-px.github.io/nx-apps/banner.jpg"><meta property="og:type" content="website">
 <style>
 :root{{--bg:#0a0a0c;--tile:#1c1c20;--tile2:#26262b;--line:#34343c;--text:#f5f5f7;--soft:#8c8c96;--acc:#3db2ff;--duck:#ffce33;
@@ -303,16 +297,16 @@ footer{{color:var(--soft);margin-top:28px;font-size:14px}}
 <a class="skip" href="#apps">К приложениям</a>
 <main>
 {banner_html}
-<h1 class="sr">Утиная лавка — приложения для <span translate="no">NX Redux</span> · Русское издание+</h1>
+<h1 class="sr">Утиная лавка — приложения для <span translate="no">DuckPX</span></h1>
 <section class="how">
-<div><b>С приставки</b>Приложения → Утиная лавка. A — установить или обновить, X — удалить, Y — вернуть прошлую версию.</div>
-<div><b>Без Wi-Fi</b>Нажми «Скачать архив» у приложения, положи файл в папку «Утиная лавка/Входящие» на карте и открой Лавку → «Входящие».</div>
+<div><b>С приставки</b>Приложения → Утиная лавка. Выберите приложение и нажмите A: там «Установить», «Обновить» и «Удалить».</div>
+<div><b>Без Wi-Fi</b>Нажмите «Скачать архив» у приложения, положите файл в папку «Утиная лавка/Входящие» на карте. Он появится в Лавке, в разделе «Мои».</div>
 <div><b>Куда ставится</b>В папку Tools на карте: обновление прошивки её не трогает.</div>
 </section>
 <section class="grid" id="apps">
 {chr(10).join(items)}
 </section>
-<footer>Каталог для прошивки <span translate="no">{html.escape(fw_tag)}</span> · <a href="https://github.com/duck-px/nx-redux-ru">прошивка</a> · <a href="https://github.com/duck-px/nx-apps">исходники Лавки</a> · <a href="https://t.me/duck_px" translate="no">@duck_px</a></footer>
+<footer>Каталог для прошивки <span translate="no">{html.escape(fw_tag)}</span> · <a href="https://github.com/duck-px/duckpx">прошивка</a> · <a href="https://github.com/duck-px/nx-apps">исходники Лавки</a> · <a href="https://t.me/duck_px" translate="no">@duck_px</a></footer>
 </main></body></html>
 """
     with open(os.path.join(sd, "index.html"), "w", encoding="utf-8") as f:
@@ -323,6 +317,6 @@ if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--app":
         one(sys.argv[2], sys.argv[3])
         sys.exit(0)
-    if len(sys.argv) != 5:
+    if len(sys.argv) != 4:
         die(__doc__)
     build(*sys.argv[1:])

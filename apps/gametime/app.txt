@@ -5,6 +5,9 @@ pak: Game Tracker.pak
 from: repo
 version: 1.0.1
 min_fw: ru38
+section: play
+line_ru: Сколько и во что вы играли
+line_en: What you played and how long
 desc_ru: Сколько вы играли: всего, за неделю и в каждую игру. Время считает сама прошивка, поэтому история не теряется, даже если приложение удалить.
 desc_en: How long you have played: in total, this week and per game. The firmware keeps the record, so it survives removing the app.
 news_ru: Подсказки внизу экрана показывают те буквы, что напечатаны на кнопках, и при раскладке Xbox тоже.

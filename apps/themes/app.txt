@@ -5,6 +5,9 @@ pak: Themes.pak
 from: repo
 version: 1.0
 min_fw: ru33
+section: look
+line_ru: Вид главного экрана
+line_en: How the main screen looks
 desc_ru: Темы оформления главного экрана.
 desc_en: Themes for the main screen.
 news_ru: Теперь собираются в Лавке, отдельно от прошивки, и обновляются отсюда. Выбранная тема сохраняется.

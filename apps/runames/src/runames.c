@@ -105,8 +105,8 @@ static void show_names(void) {
 			int nw = (W - pad * 2) * 62 / 100;
 			if (missed)
 				Bento_note(screen, pad, by, nw, bh, L("Report", "Отчёт"), "Отчёты/Без русских названий.txt",
-						   L("Send it to the author: github.com/duck-px/nx-redux-ru",
-							 "Отправьте автору: github.com/duck-px/nx-redux-ru"));
+						   L("Send it to the author: github.com/duck-px/duckpx",
+							 "Отправьте автору: github.com/duck-px/duckpx"));
 			else
 				Bento_note(screen, pad, by, nw, bh, L("Report", "Отчёт"), L("Every game has a title", "У всех игр есть названия"), NULL);
 			snprintf(dic, sizeof(dic), "%d", dict);

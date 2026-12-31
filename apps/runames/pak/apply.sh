@@ -53,8 +53,8 @@ MISS="$MISS_DIR/Без русских названий.txt"
 rm -f "$SD/RuNames/untranslated.txt" 2>/dev/null; rmdir "$SD/RuNames" 2>/dev/null
 mkdir -p "$MISS_DIR"
 {
-	echo "# Игры без русского названия (NX Redux · Русское издание+)"
-	echo "# Отправьте этот файл автору: github.com/duck-px/nx-redux-ru (Issues)."
+	echo "# Игры без русского названия (DuckPX)"
+	echo "# Отправьте этот файл автору: github.com/duck-px/duckpx (Issues)."
 	echo "# В следующих версиях для этих игр появятся русские названия."
 	echo "# Создан: $(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
 } > "$MISS"

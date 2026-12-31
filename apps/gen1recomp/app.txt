@@ -6,6 +6,9 @@ from: repo
 version: 1.0
 size_mb: 60
 min_fw: ru39
+section: games
+line_ru: Шесть игр с модами
+line_en: Six games with mods
 desc_ru: Pokémon Red, Blue, Yellow, Gold, Silver и Crystal, пересобранные как отдельная игра, с тремя модами. Нужны ваши файлы американских версий в папке Game Boy или Game Boy Color. Скачает около 27 МБ, появится в разделе «Доп. игры».
 desc_en: Pokémon Red, Blue, Yellow, Gold, Silver and Crystal rebuilt as a native game, with three mods. Needs your own US cartridge ROMs in Game Boy or Game Boy Color. Downloads about 27 MB; find it under Xtra Games.
 news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда.

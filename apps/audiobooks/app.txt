@@ -5,6 +5,9 @@ pak: Audiobooks.pak
 from: repo
 version: 1.0
 min_fw: ru33
+section: media
+line_ru: Главы, скорость, таймер сна
+line_en: Chapters, speed, sleep timer
 desc_ru: Катушечный магнитофон для книг из папки Audiobooks на карте: полка, главы, скорость от 0,75 до 2×, таймер сна. Помнит место в каждой книге и показывает, сколько осталось. Играет в фоне: экран гаснет, звук идёт.
 desc_en: A reel-to-reel tape recorder for the books in the Audiobooks folder: shelf, chapters, speed from 0.75 to 2×, sleep timer. Remembers the place in every book and plays in the background.
 news_ru: Первая версия. Книги из одной папки с «Музыкой», и место в них общее.

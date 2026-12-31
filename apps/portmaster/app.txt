@@ -6,6 +6,9 @@ from: repo
 version: 1.0
 size_mb: 420
 min_fw: ru39
+section: games
+line_ru: Сотни игр с ПК
+line_en: Hundreds of PC games
 desc_ru: Магазин портов: сотни игр с ПК, готовых к запуску на приставке. Поставленные порты появляются в разделе Ports. Скачает около 120 МБ, во время установки нужно 600 МБ свободного места.
 desc_en: Ports store: hundreds of PC games ready to run on the console. Installed ports appear under Ports. Downloads about 120 MB and needs 600 MB free while it installs.
 news_ru: Раньше ставилось из «Дополнений» прошивки, теперь живёт в Лавке и обновляется отсюда. Порты и сохранения остаются на месте.

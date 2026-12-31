@@ -5,6 +5,9 @@ pak: Cheat Database.pak
 from: repo
 version: 1.0.1
 min_fw: ru33
+section: play
+line_ru: Читы для ваших игр
+line_en: Cheats for your games
 desc_ru: Скачивает базу читов libretro (около 37 МБ, на карте около 185 МБ) в папку Cheats. Читы появляются в игре: меню → Опции → Читы.
 desc_en: Downloads the libretro cheat database into Cheats; cheats then show up in each game's options.
 news_ru: Подсказки внизу экрана показывают те буквы, что напечатаны на кнопках, и при раскладке Xbox тоже.

@@ -5,6 +5,9 @@ pak: Clock.pak
 from: repo
 version: 1.0.1
 min_fw: ru33
+section: look
+line_ru: Настольные часы
+line_en: A desk clock
 desc_ru: Часы на подставке: приставка превращается в настольные часы, по умолчанию тусклые, чтобы не мешали ночью.
 desc_en: Desk clock mode.
 news_ru: Собраны с кодом прошивки ru38. Работают как раньше.

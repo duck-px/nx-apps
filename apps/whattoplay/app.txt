@@ -5,6 +5,9 @@ pak: What to Play.pak
 from: repo
 version: 1.0
 min_fw: ru38
+section: play
+line_ru: Случайная игра с карты
+line_en: A random game from the card
 desc_ru: Предлагает случайную игру с карты: картинка, название, приставка. A — играть, X — другая. Недавние игры не повторяет.
 desc_en: Suggests a random game from the card. A plays it, X shows another one.
 news_ru: Перенесено из прошивки в Лавку.
