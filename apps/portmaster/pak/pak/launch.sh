@@ -1,5 +1,6 @@
 #!/bin/sh
-# Tools/PortMaster.pak/launch.sh - opens PortMaster's GUI (pugwash).
+# Tools/PortMaster.pak/launch.sh - opens PortMaster: our screen (portmaster.elf, which runs PortMaster's own engine
+# through ports.py) or, chosen in its menu or without the elf, PortMaster's own GUI (pugwash).
 #
 # Installed to the flat Tools/ location by the Duck Shop's PortMaster add-on
 # (install.sh), which also refreshes it on every update of the add-on. This script replaced the compiled ELF launcher (2026-09-16); everything
@@ -39,6 +40,11 @@ if [ "$PATCH_ONLY" = 0 ]; then
 fi
 echo "$0 $*"
 
+# The screen is linked with the firmware's libraries, the engine with PortMaster's: the environment as it came is kept
+HERE="$(cd "$(dirname "$0")" && pwd)"
+NX_LD="${LD_LIBRARY_PATH:-}"
+NX_PATH="$PATH"
+CLASSIC_MARK=/tmp/nx_pugwash
 PM_DIR="$SDCARD_PATH/Emus/shared/PortMaster"
 PM_FILES="$PM_DIR/files"
 PORTS_ROM_DIR="$SDCARD_PATH/Roms/Ports (PORTS)"
@@ -72,8 +78,28 @@ if [ ! -f "$PM_DIR/pugwash" ]; then
     exit 0
 fi
 
+# The first start downloads the catalogue's pictures (images.zip, 95 MB on 2026-12-31) and unpacks
+# thousands of files: minutes on a slow card. Say so, or it looks like a hang.
+FIRST_RUN=0
+ls "$PM_DIR"/config/images_*/images.md5 >/dev/null 2>&1 || FIRST_RUN=1
+
+# our screen gets the pictures one by one, so this is only about pugwash
+splash_pugwash() {
+    if [ "$FIRST_RUN" = 1 ]; then
+        splash "$(t "First start: downloading pictures, 95 MB. Takes minutes." "Первый запуск: скачаю картинки, 95 МБ. Это несколько минут.")" ""
+        SPLASH_AT=$(date +%s)
+    else
+        splash "$(t "Launching PortMaster…" "Запускаю PortMaster…")" ""
+    fi
+}
+
 if [ "$PATCH_ONLY" = 0 ]; then
-    splash "$(t "Launching PortMaster…" "Запускаю PortMaster…")" ""
+    rm -f "$CLASSIC_MARK"
+    if [ -x "$HERE/portmaster.elf" ]; then
+        splash "$(t "Launching PortMaster…" "Запускаю PortMaster…")" ""
+    else
+        splash_pugwash
+    fi
 
     # Same CPU profile ports get (ports_launch.sh). The old 600 MHz / idle-core
     # cap was for the elf's menu, which no longer exists; pugwash is a Python
@@ -121,6 +147,27 @@ if [ ! -f "$PM_DIR/config/config.json" ]; then
 }
 EOF
 fi
+
+# PortMaster has a Russian translation of its own, but starts in English. Choose it once: a language
+# picked later in PortMaster stays (English there means "no language key", hence the marker).
+default_language() {
+    [ -f "$PM_DIR/config/.nx_language" ] && return 0
+    [ -f "$PM_DIR/config/config.json" ] && [ -x "$PY" ] || return 0
+    if [ ! -f "$SDCARD_PATH/.userdata/shared/lang-en" ]; then
+        "$PY" - "$PM_DIR/config/config.json" <<'EOF' || return 0
+import json, os, sys
+p = sys.argv[1]
+with open(p, encoding='utf-8') as f:
+    c = json.load(f)
+if 'language' not in c:
+    c['language'] = 'ru_RU'
+    with open(p + '.new', 'w', encoding='utf-8') as f:
+        json.dump(c, f, indent=4)
+    os.replace(p + '.new', p)
+EOF
+    fi
+    : >"$PM_DIR/config/.nx_language"
+}
 
 # ---- NxRedux patches ------------------------------------------------------
 
@@ -456,8 +503,43 @@ z.unlink()
 EOF
 }
 
+# PortMaster unpacks images.zip without a word: after the download the screen stands still for minutes.
+# Report every 25th picture through the progress bar it already has. Another layout of the code: no patch.
+patch_unpack_progress() {
+    _src="$PM_DIR/pylibs/harbourmaster/source.py"
+    [ -f "$_src" ] && [ -x "$PY" ] || return 0
+    grep -q '_nx_unpack' "$_src" && return 0
+    "$PY" - "$_src" <<'EOF'
+import os, sys
+p = sys.argv[1]
+with open(p, encoding='utf-8') as f:
+    s = f.read()
+old = "for zip_name in zf.namelist():"
+if "import" in s and old in s and "self.hm.callback" in s:
+    s = s.replace(old, "for zip_name in _nx_unpack(self.hm, zf.namelist()):")
+    s += '''
+
+# NX Redux: progress while the pictures are unpacked
+def _nx_unpack(hm, names):
+    for i, name in enumerate(names):
+        if i % 25 == 0:
+            try:
+                hm.callback.progress(_("Installing"), i, len(names))
+            except Exception:
+                pass
+        yield name
+'''
+    compile(s, p, 'exec')
+    with open(p + '.new', 'w', encoding='utf-8') as f:
+        f.write(s)
+    os.replace(p + '.new', p)
+EOF
+}
+
 apply_patches() {
     extract_pylibs
+    default_language
+    patch_unpack_progress
     patch_device_info_trimui "$DI"
     patch_device_info_trimui_cap "$DI"
     patch_device_info_brickpro_sticks "$DI"
@@ -577,7 +659,21 @@ mkdir -p "$HOME"
 cd "$PM_DIR" || exit 1
 rm -f .pugwash-reboot
 RETRIES=0
-while true; do
+PUGWASH=1
+if [ -x "$HERE/portmaster.elf" ]; then
+    apply_patches
+    killall -9 show2.elf >/dev/null 2>&1
+    (cd "$HERE" && NX_PM_DIR="$PM_DIR" NX_PM_LD="$LD_LIBRARY_PATH" NX_PM_PATH="$PATH" NX_PAK="$HERE" \
+        LD_LIBRARY_PATH="$NX_LD" PATH="$NX_PATH" ./portmaster.elf)
+    echo "portmaster.elf exited with status $?"
+    if [ -f "$CLASSIC_MARK" ]; then
+        rm -f "$CLASSIC_MARK"
+        splash_pugwash
+    else
+        PUGWASH=0
+    fi
+fi
+while [ "$PUGWASH" = 1 ]; do
     # Patches and pad map before EVERY run: first_run (pylibs just
     # extracted) and a self-update replace platform.py, device_info.txt and
     # gamecontrollerdb.txt, and pugwash restarts itself straight after.
@@ -585,6 +681,11 @@ while true; do
     set_controller_layout "$PUGWASH_LAYOUT"
     # The splash drew its frame; it must not keep painting over pugwash.
     # -9: show2 never drains SDL events, so SIGTERM is swallowed (see MinUI.pak/launch.sh)
+    # The first-start notice gets at least 4 seconds.
+    if [ "$FIRST_RUN" = 1 ] && [ -n "${SPLASH_AT:-}" ]; then
+        while [ $(($(date +%s) - SPLASH_AT)) -lt 4 ]; do sleep 1; done
+        SPLASH_AT=
+    fi
     killall -9 show2.elf >/dev/null 2>&1
     "$PY" pugwash 2>&1 | tee "$LOGS_PATH/portmaster_pugwash.txt"
     if [ -f .pugwash-reboot ]; then

@@ -18,7 +18,7 @@
 #     -> Emus/shared/PortMaster/files/
 #   - Emus/PORTS.pak (the Ports console runner, its Launch Options and
 #     port_fixes/) <- pak/
-#   - Tools/PortMaster.pak (the GUI tool pak: just launch.sh) <- pak/ - the
+#   - Tools/PortMaster.pak (launch.sh, portmaster.elf, ports.py) <- pak/ - the
 #     FLAT location, where the firmware's Xtras put it before, so pins and
 #     the place in Apps stay.
 # NX_SETUP (from the shop): "adopt" and "update" refresh only the copies of
@@ -228,15 +228,14 @@ install_launchers() {
         || fail "could not install the Ports Launch Options"
     chmod +x "$PORTS_PAK/launch_options.sh" 2>/dev/null || true
 
-    # The GUI tool pak, at the flat Tools location (see header). launch.sh IS
-    # the launcher (no elf since 2026-09-16). Earlier generations also left a
-    # portmaster.elf and an unused copy of ports_launch.sh here (the elf built
-    # PORTS.pak from it); both must go so nothing stale sits next to the script.
+    # The tool pak, at the flat Tools location (see header): launch.sh, the
+    # screen (portmaster.elf) and its bridge to PortMaster's engine (ports.py).
+    # Earlier generations also left an unused copy of ports_launch.sh here.
     mkdir -p "$TOOLS_PAK" || fail "cannot create the PortMaster tool pak"
-    cp -f "$CATALOG_DIR/pak/launch.sh" "$TOOLS_PAK/" \
+    cp -f "$CATALOG_DIR/pak/launch.sh" "$CATALOG_DIR/portmaster.elf" "$CATALOG_DIR/ports.py" "$TOOLS_PAK/" \
         || fail "could not install the PortMaster tool pak"
-    chmod +x "$TOOLS_PAK/launch.sh" 2>/dev/null || true
-    rm -f "$TOOLS_PAK/portmaster.elf" "$TOOLS_PAK/ports_launch.sh"
+    chmod +x "$TOOLS_PAK/launch.sh" "$TOOLS_PAK/portmaster.elf" 2>/dev/null || true
+    rm -f "$TOOLS_PAK/ports_launch.sh"
 
     # Migration: drop any platform-subfolder copy an earlier revision installed,
     # then rmdir (not rm -rf) the platform dir so unrelated user paks survive.
@@ -256,7 +255,7 @@ if ! command -v "$NX_EXTRAS_UNZIP" >/dev/null 2>&1; then
     fail "$(t "System unzip tool missing - update or reinstall NX Redux, then retry" "Нет системного распаковщика. Обнови прошивку и попробуй ещё раз.")"
 fi
 for f in files/ca-certificates.crt files/disable_python_function.py pak/launch.sh pak/ports_launch.sh pak/launch_options.sh \
-    pak/launch_options.json; do
+    pak/launch_options.json portmaster.elf ports.py; do
     [ -f "$CATALOG_DIR/$f" ] || fail "add-on payload missing ($f)"
 done
 

@@ -3,12 +3,13 @@ name_ru: Во что поиграть?
 name_en: What to Play
 pak: What to Play.pak
 from: repo
-version: 1.0
-min_fw: ru38
+kit: whattoplay
+version: 2.0
+min_fw: ru45
 section: play
 line_ru: Случайная игра с карты
 line_en: A random game from the card
 desc_ru: Предлагает случайную игру с карты: картинка, название, приставка. A — играть, X — другая. Недавние игры не повторяет.
 desc_en: Suggests a random game from the card. A plays it, X shows another one.
-news_ru: Перенесено из прошивки в Лавку.
-news_en: Moved from the firmware to the shop.
+news_ru: Новый вид. Y оставляет только те игры, в которые вы ещё не играли.
+news_en: A new look. Y leaves only the games you have not played.

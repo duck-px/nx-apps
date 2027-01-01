@@ -3,12 +3,13 @@ name_ru: База читов
 name_en: Cheat Database
 pak: Cheat Database.pak
 from: repo
-version: 1.1
-min_fw: ru33
+kit: cheats
+version: 2.0
+min_fw: ru45
 section: play
 line_ru: Читы для ваших игр
 line_en: Cheats for your games
-desc_ru: Находит читы для игр на вашей карте и скачивает только их. Можно взять и всю базу libretro: 37 МБ, на карте около 180 МБ. Читы включаются в игре: MENU → Читы.
-desc_en: Finds cheats for the games on your card and downloads only those. The whole libretro database is there too: 37 MB, about 180 MB on the card. In a game: MENU > Cheats.
-news_ru: Загрузка идёт с GitHub, а не с сервера libretro. Находит читы и для игр с переводом, показывает, сколько скачано, и говорит, если нет связи.
-news_en: Downloads come from GitHub instead of the libretro server. Finds more games, shows how much is done and says when there is no connection.
+desc_ru: Находит читы для игр на вашей карте и скачивает только их. Читы включаются в игре: MENU → Читы.
+desc_en: Finds cheats for the games on your card and downloads only those. In a game: MENU > Cheats.
+news_ru: Читы Game Boy Advance и ещё нескольких приставок ложились в папку, где игра их не искала. Теперь попадают куда нужно, старые переезжают сами.
+news_en: Cheats of Game Boy Advance and a few more consoles went into a folder the game did not look in. Fixed; old ones are moved.

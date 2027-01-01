@@ -1,7 +1,11 @@
 #!/bin/sh
-# Russian game titles (Duck Shop): adds titles to games copied to the card since the last run.
-# Existing names (including your own) are kept. The result shows on its own screen (B closes);
-# games still without a title are listed in Отчёты/Без русских названий.txt for the author.
+# Russian game titles (Duck Shop): the program is in this folder, its sources are in rust/apps/runames.
 cd "$(dirname "$0")" || exit 1
+
+# The CPU speeds up only while a screen is being drawn
+echo schedutil > /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null
+echo 408000 > /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 2>/dev/null
+echo 2000000 > /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2>/dev/null
+
 export SDL_NOMOUSE=1
-./runames.elf > "$LOGS_PATH/ru-names.txt" 2>&1
+./runames.elf > "$LOGS_PATH/runames.txt" 2>&1

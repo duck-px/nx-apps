@@ -3,13 +3,14 @@ name_ru: PortMaster
 name_en: PortMaster
 pak: PortMaster.addon
 from: repo
-version: 1.0.1
+kit: portmaster
+version: 2.0
 size_mb: 420
-min_fw: ru39
+min_fw: ru45
 section: games
 line_ru: Сотни игр с ПК
 line_en: Hundreds of PC games
-desc_ru: Магазин портов: сотни игр с ПК. Многие запускаются сразу, а некоторым нужны файлы из вашей копии игры: их кладут в папку порта в Roms/Ports (PORTS)/.ports. Что нужно порту, написано на portmaster.games. Скачает около 120 МБ, для установки нужно 600 МБ.
-desc_en: Ports store: hundreds of PC games. Many run at once, some need files from your own copy of the game, put into the folder of the port. portmaster.games says what each port needs. Downloads about 120 MB and needs 600 MB free while it installs.
-news_ru: В описании сказано, каким портам нужны свои файлы игры.
-news_en: The description says which ports need files of your own.
+desc_ru: Сотни игр с ПК. Сразу видно, какие запускаются без покупки, а каким нужны файлы вашей копии. Скачает около 120 МБ, для установки нужно 600 МБ.
+desc_en: Hundreds of PC games. Shows which run at once and which need files of your own copy. Downloads about 120 MB and needs 600 MB free while it installs.
+news_ru: Новый экран в стиле приставки. Больше не скачивает 95 МБ картинок при первом запуске. Обычный экран PortMaster остался в меню «Жанры».
+news_en: A new screen. No more 95 MB of pictures on the first start. PortMaster’s own screen is still in the Genres menu.

@@ -3,13 +3,13 @@ name_ru: Обложки
 name_en: Artwork Manager
 pak: Artwork Manager.pak
 from: repo
-build: scraper/scraper.elf
-version: 1.0
-min_fw: ru38
+kit: artwork
+version: 2.0
+min_fw: ru45
 section: play
 line_ru: Картинки для игр на карте
 line_en: Pictures for your games
 desc_ru: Скачивает обложки и картинки для игр на карте. Нужно и для пункта «Загрузить обложку» в меню игры.
 desc_en: Downloads box art and pictures for the games on the card. The game menu’s “Fetch Artwork” needs it too.
-news_ru: Перенесены из прошивки в Лавку. Скачанные картинки остаются на месте.
-news_en: Moved from the firmware to the shop. Pictures you downloaded stay as they are.
+news_ru: Новый вид. Показывает, у скольких игр ещё нет обложки, и находит их все сразу.
+news_en: A new look. Shows how many games have no picture and finds them all at once.

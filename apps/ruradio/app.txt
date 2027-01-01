@@ -1,4 +1,5 @@
 # Русские радиостанции: см. README, раздел «app.txt»
+draft: yes (станции теперь внутри «Радио»)
 name_ru: Русские радиостанции
 name_en: Russian radio stations
 pak: Русские радиостанции.addon

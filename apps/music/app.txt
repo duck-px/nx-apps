@@ -1,15 +1,15 @@
-# Музыка: см. README, раздел «app.txt»
-name_ru: Музыка
-name_en: Music
+# Винил: см. README, раздел «app.txt»
+name_ru: Винил
+name_en: Vinyl
 pak: Music Player.pak
 from: repo
 build: musicplayer/musicplayer.elf
-version: 1.0
+version: 2.0
 min_fw: ru33
 section: media
-line_ru: Плеер, винил, радио, подкасты
-line_en: Player, vinyl, radio, podcasts
-desc_ru: Музыкальный плеер: библиотека, Аудиокниги, Винил с проигрывателем и звуком пластинки, Чиптюн (NSF, SPC, GBS, VGM), Онлайн-радио и Подкасты. Играет в фоне: экран гаснет, звук идёт.
-desc_en: Music player: library, audiobooks, vinyl turntable, chiptune, online radio and podcasts. Plays in the background.
-news_ru: Теперь собирается в Лавке, отдельно от прошивки, и обновляется отсюда. Музыка, книги, подкасты и настройки остаются на месте.
-news_en: Now built in the shop, apart from the firmware. Your music, books, podcasts and settings stay as they are.
+line_ru: Пластинки из вашей музыки
+line_en: Records of your music
+desc_ru: Проигрыватель пластинок для альбомов из папки Music: диск, игла, звук пластинки. Играет в фоне.
+desc_en: A turntable for the albums in the Music folder, with the sound of a record. Plays in the background.
+news_ru: Плеер, Радио, Подкасты и Чиптюн стали отдельными программами, поставьте нужные. Здесь остался Винил.
+news_en: Player, Radio, Podcasts and Chiptune are apps of their own now. Vinyl stays here.

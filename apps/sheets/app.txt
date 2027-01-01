@@ -1,14 +1,15 @@
-# Шпаргалки: см. README, раздел «Как устроено приложение»
+# Шпаргалки: см. README, раздел «app.txt»
 name_ru: Шпаргалки
 name_en: Cheat Sheets
 pak: Cheat Sheets.pak
 from: repo
-version: 1.0.3
-min_fw: ru33
+kit: sheets
+version: 2.0
+min_fw: ru45
 section: play
 line_ru: Советы прямо во время игры
 line_en: Hints right in the game
-desc_ru: Готовых шпаргалок внутри нет: приложение составляет список ваших игр и просьбу для ИИ, который их напишет. Положите ответы в папку Guides, и они откроются в игре: MENU → Шпаргалка.
-desc_en: No ready sheets inside: the app lists your games and writes a request for an AI to make them. Put the answers into the Guides folder and they open in a game: MENU > Cheat Sheet.
-news_ru: Точнее сказано, где шпаргалка открывается в игре.
-news_en: Says more exactly where a sheet opens in a game.
+desc_ru: Готовые коды и секреты для игр на вашей карте. Читать можно здесь или в игре: MENU → Шпаргалка. Свои шпаргалки кладите в папку Guides, они важнее готовых.
+desc_en: Codes and secrets for the games on your card. Read them here or in a game: MENU > Cheat Sheet. Your own sheets in Guides come first.
+news_ru: Шпаргалки теперь внутри, писать их через ИИ не нужно.
+news_en: The sheets are inside now, no AI needed.

@@ -1,15 +1,15 @@
-# Retro Достижения: см. README, раздел «app.txt»
-name_ru: Retro Достижения
+# Ретро достижения: см. README, раздел «app.txt»
+name_ru: Ретро достижения
 name_en: RetroAchievements
 pak: RetroAchievements.pak
 from: repo
-build: ratools/ratools.elf
-version: 1.0
-min_fw: ru38
+kit: retro
+version: 2.0
+min_fw: ru45
 section: play
 line_ru: Награды за прохождение игр
 line_en: Rewards for your progress
-desc_ru: Достижения RetroAchievements: список игр и наград, загрузка для игры без интернета, отправка полученных наград. Вход в аккаунт — в Настройках.
-desc_en: RetroAchievements: your games and awards, downloads for playing offline, sending what you earned. Sign in from Settings.
-news_ru: Перенесены из прошивки в Лавку. В играх достижения работают и без этого приложения.
-news_en: Moved from the firmware to the shop. Achievements in games work without this app too.
+desc_ru: Награды RetroAchievements: ваши игры и награды, загрузка для игры без интернета, отправка полученных. Войти можно прямо здесь.
+desc_en: RetroAchievements: your games and awards, downloads for playing offline, sending what you earned. Sign in right here.
+news_ru: Новый вид. Войти в учётную запись можно прямо в программе.
+news_en: A new look. Sign in right in the app.

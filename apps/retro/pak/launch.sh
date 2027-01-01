@@ -1,8 +1,11 @@
 #!/bin/sh
+# RetroAchievements (Duck Shop): the program is in this folder, its sources are in rust/apps/retro.
+cd "$(dirname "$0")" || exit 1
 
-cd "$(dirname "$0")"
+# The CPU speeds up only while a screen is being drawn
+echo schedutil > /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null
+echo 408000 > /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 2>/dev/null
+echo 2000000 > /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2>/dev/null
 
-# 1008 MHz schedutil cap for network I/O
-echo 1008000 > /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2>/dev/null
-
-./ratools.elf &> "$LOGS_PATH/ratools.txt"
+export SDL_NOMOUSE=1
+./retro.elf > "$LOGS_PATH/retro.txt" 2>&1

@@ -5,20 +5,18 @@
 # SDL lacks, keeps cart saves in Saves/P8/cdata with the games in the roms folder,
 # and makes Menu ask "Quit Splore?" (A quits, B goes back), as PICO-8 has no quit of
 # its own in Splore. Needs the user's own pico8_64 and
-# pico8.dat; without them it says where to put them. On the way out, the carts favourited in Splore are copied into
+# pico8.dat; without them pico8.elf says where to put them. On the way out, the carts favourited in Splore are copied into
 # the PICO-8 roms folder.
-
-# The two languages of NX Redux RU: t "English" "Русский"
-t() { if [ -f "$SDCARD_PATH/.userdata/shared/lang-en" ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
 
 P8_PAK="$SYSTEM_PATH/paks/Emus/P8.pak"
 LOG="$LOGS_PATH/splore.txt"
 
-if ! RUNTIME=$(sh "$SHARED_SYSTEM_PATH/bin/pico8_runtime.sh" 2>/dev/null); then
-    echo "no pico8_64 + pico8.dat in Bios/P8 or Bios/PICO" >>"$LOG"
-    show2.elf --mode=progress --image=/dev/null --progress=-1 --texty=45 --progressy=55 --fontsize=28 \
-        --text="$(t "Splore needs PICO-8. Put pico8_64 and pico8.dat in Bios/P8." "Нужна своя PICO-8: положите pico8_64 и pico8.dat в папку Bios/P8.")" --timeout=4
-    exit 0
+runtime() { sh "$SHARED_SYSTEM_PATH/bin/pico8_runtime.sh" 2>/dev/null; }
+: >"$LOG"
+if ! RUNTIME=$(runtime); then
+    # Says what is needed and takes the two files out of the archive from the site; closes once they are there
+    (cd "$(dirname "$0")" && SDL_NOMOUSE=1 ./pico8.elf) >>"$LOG" 2>&1
+    RUNTIME=$(runtime) || exit 0
 fi
 
 # The roms folder is the one tagged (P8), whatever the user named it
@@ -54,7 +52,7 @@ if [ "$NX_BUTTON_LAYOUT" = xbox ]; then
     nextval.elf hintlabels 2>/dev/null | grep -q '"hintlabels": 1' && CAPS=1
 fi
 
-echo "splore: pico8_64 -splore from $RUNTIME, roms in $ROMS" >"$LOG"
+echo "splore: pico8_64 -splore from $RUNTIME, roms in $ROMS" >>"$LOG"
 cd "$RUNTIME" || exit 1
 P8SHIM_STANDALONE=1 P8SHIM_CAP_LABELS=$CAPS P8NATIVE_HOME="$P8_HOME" P8NATIVE_CDATA="$SAVES_PATH/P8/cdata" LD_PRELOAD="$P8_PAK/pico8shim.so" \
     "$RUNTIME/pico8_64" -home "$P8_HOME" -joystick 0 -desktop "$SDCARD_PATH/Screenshots" -root_path "$ROMS" -splore \
