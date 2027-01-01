@@ -1,0 +1,15 @@
+# Радио: см. README, раздел «app.txt»
+name_ru: Радио
+name_en: Radio
+pak: Радио.pak
+from: repo
+kit: radio
+version: 1.0
+min_fw: ru45
+section: media
+line_ru: Станции через интернет
+line_en: Stations over the internet
+desc_ru: 26 русских станций сразу и поиск по всему миру. Любимые собираются в отдельную группу. Ваши станции из «Музыки» остаются.
+desc_en: 26 Russian stations at once and a search over the whole world. Favourites have a group of their own. Your stations from Music stay.
+news_ru: Отдельная программа вместо раздела в «Музыке». Русские станции уже внутри, ставить их отдельно больше не нужно.
+news_en: A program of its own. The Russian stations are inside.

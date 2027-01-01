@@ -1,0 +1,15 @@
+# Справочник: см. README, раздел «app.txt»
+name_ru: Справочник
+name_en: Handbook
+pak: Handbook.pak
+from: repo
+kit: handbook
+version: 2.0
+min_fw: ru45
+section: play
+line_ru: Кнопки, папки, настройки
+line_en: Buttons, folders, settings
+desc_ru: Что делает каждая кнопка, с картинками. Куда класть игры и BIOS, как перенести файлы, что есть в настройках.
+desc_en: What each button does, with pictures. Where games and BIOS go, how to move files, what the settings do.
+news_ru: Новый вид, обновлённые тексты и картинки кнопок.
+news_en: A new look, new texts and pictures of the buttons.

@@ -1,0 +1,15 @@
+# Онлайн-ТВ: см. README, раздел «app.txt»
+name_ru: Онлайн-ТВ
+name_en: Online TV
+pak: Онлайн-ТВ.pak
+from: repo
+kit: tv
+version: 1.0
+min_fw: ru45
+section: media
+line_ru: Телеканалы через интернет
+line_en: TV channels online
+desc_ru: Каналы по темам и странам, поиск, любимые. Неработающие каналы отсеиваются сами. Ваши каналы из прежнего приложения остаются.
+desc_en: Channels by theme and country, search, favourites. Dead channels are dropped. Your channels stay.
+news_ru: Отдельная программа вместо раздела в «Видео».
+news_en: A program of its own instead of a section of Video.

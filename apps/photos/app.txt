@@ -1,0 +1,15 @@
+# Фото: см. README, раздел «app.txt»
+name_ru: Фото
+name_en: Photos
+pak: Image Viewer.pak
+from: repo
+kit: photos
+version: 2.0
+min_fw: ru45
+section: media
+line_ru: Скриншоты и картинки
+line_en: Screenshots and pictures
+desc_ru: Папки сверху, под ними последние снимки по три в ряд. Показ подряд по START.
+desc_en: Folders on top, the latest pictures below. START shows them in turn.
+news_ru: Галерея вместо списка файлов.
+news_en: A gallery instead of a list of files.

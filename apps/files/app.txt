@@ -1,0 +1,15 @@
+# Файлы: см. README, раздел «app.txt»
+name_ru: Файлы
+name_en: Files
+pak: Files.pak
+from: repo
+kit: files
+version: 2.0
+min_fw: ru45
+section: media
+line_ru: Папки карты в двух панелях
+line_en: The card in two panes
+desc_ru: Две панели, как раньше. Копировать, вырезать, вставить и удалить теперь можно одной кнопкой.
+desc_en: Two panes as before. Copy, cut, paste and delete are one button each.
+news_ru: Новый вид и быстрые кнопки: L2 вырезать, R2 копировать, X вставить, START удалить.
+news_en: A new look and quick buttons: L2 cut, R2 copy, X paste, START delete.

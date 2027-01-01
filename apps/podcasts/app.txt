@@ -1,0 +1,15 @@
+# Подкасты: см. README, раздел «app.txt»
+name_ru: Подкасты
+name_en: Podcasts
+pak: Подкасты.pak
+from: repo
+kit: podcasts
+version: 1.0
+min_fw: ru45
+section: media
+line_ru: Выпуски онлайн и с карты
+line_en: Episodes online and offline
+desc_ru: Поиск и подписки, скорость, загрузка выпусков на карту. Помнит, где вы остановились. Подписки из «Музыки» остаются.
+desc_en: Search, subscriptions, speed, downloads. Remembers where you stopped. Subscriptions from Music stay.
+news_ru: Отдельная программа вместо раздела в «Музыке».
+news_en: A program of its own instead of a section of Music.

@@ -1,0 +1,15 @@
+# Чиптюн: см. README, раздел «app.txt»
+name_ru: Чиптюн
+name_en: Chiptune
+pak: Чиптюн.pak
+from: repo
+kit: chiptune
+version: 1.0
+min_fw: ru45
+section: media
+line_ru: Музыка из старых игр
+line_en: Music from old games
+desc_ru: Играет NSF, SPC, GBS и VGM из папки Chiptune, как картриджи в приставке.
+desc_en: Plays NSF, SPC, GBS and VGM from the Chiptune folder like cartridges in a console.
+news_ru: Отдельная программа вместо раздела в «Музыке».
+news_en: A program of its own instead of a section of Music.

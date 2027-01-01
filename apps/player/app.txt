@@ -1,0 +1,15 @@
+# Плеер: см. README, раздел «app.txt»
+name_ru: Плеер
+name_en: Player
+pak: Плеер.pak
+from: repo
+kit: player
+version: 1.0
+min_fw: ru45
+section: media
+line_ru: Музыка с карты
+line_en: Music from the card
+desc_ru: Играет музыку из папки Music: альбомы, список песен, порядок вперемешку. Не замолкает, когда вы вышли в меню.
+desc_en: Plays the Music folder: albums, songs, shuffle. Goes on when you leave to the menu.
+news_ru: Отдельная программа вместо раздела в «Музыке».
+news_en: A program of its own instead of a section of Music.
