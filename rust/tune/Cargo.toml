@@ -1,0 +1,9 @@
+[package]
+name = "tune"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "What the music apps share: the firmware's music service, tags, the spectrum, the case they are drawn in"
+
+[dependencies]
+kit.workspace = true

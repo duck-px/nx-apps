@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = ["roms", "kit", "tune", "apps/*"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+kit = { path = "kit" }
+tune = { path = "tune" }
+roms = { path = "roms" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+
+[profile.dev]
+opt-level = 2

@@ -27,7 +27,7 @@ FW="${FW:-$ROOT/../nx-handheld}"
 [ -d "$FW/skeleton" ] || { echo "SKIP: set FW to the firmware's sources" >&2; exit 0; }
 L40="$ROOT/apps/portmaster/pak/pak/launch.sh"
 L50="$L40"
-grep -q 'portmaster.elf' "$L40" && fail "launch.sh still references portmaster.elf" || pass "launch.sh has no elf reference"
+# without portmaster.elf beside it launch.sh opens pugwash (sections 1-7); section 7b is our screen
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -176,7 +176,10 @@ seed_runtime
 rc=0; run_launcher || rc=$?
 [ "$rc" = 0 ] && pass "run: exits 0" || fail "run: exit $rc"
 [ "$(cat "$TMP/runs")" = 1 ] && pass "run: pugwash ran once" || fail "run: pugwash ran $(cat "$TMP/runs" 2>/dev/null) times"
+grep -q 'First start: downloading pictures' "$TMP/show2.log" && pass "run: first start says it downloads" || fail "run: no first-start notice"
+mkdir -p "$PM/config/images_test"; echo x > "$PM/config/images_test/images.md5"; : > "$TMP/show2.log"; run_launcher
 grep -q 'Launching PortMaster' "$TMP/show2.log" && pass "run: launching splash shown" || fail "run: no launching splash"
+rm -rf "$PM/config/images_test"; seed_runtime; run_launcher
 pgrep -f "$BIN/show2.elf" >/dev/null && fail "run: show2 still running after launcher exit" || pass "run: show2 not left running"
 [ "$(cat "$TMP/db_seen_by_pugwash.1")" = 'xbox-db' ] && pass "run: pugwash saw the xbox db" || fail "run: pugwash saw '$(cat "$TMP/db_seen_by_pugwash.1" 2>/dev/null)'"
 [ "$(cat "$PM/gamecontrollerdb.txt")" = 'nintendo-db' ] && pass "run: user layout (nintendo) restored" || fail "run: db after run is '$(cat "$PM/gamecontrollerdb.txt")'"
@@ -289,6 +292,34 @@ for P in "$ROOT"/apps/portmaster/pak/pak/ports_launch.sh; do
     && pass "ports_launch: patches an unpatched control.txt ($(printf '%s' "$P" | grep -o 'tg50[45]0'))" \
     || fail "ports_launch: no patch guard in $P"
 done
+
+# ---- 7b. our screen: portmaster.elf beside launch.sh ------------------------
+OURS="$TMP/ours"; mkdir -p "$OURS"
+cp "$L40" "$OURS/launch.sh"
+cat > "$OURS/portmaster.elf" <<EOF
+#!/usr/bin/env bash
+env > "$TMP/env_seen_by_screen"; pwd > "$TMP/cwd_seen_by_screen"
+cp "$PM/control.txt" "$TMP/control_seen_by_screen"
+[ ! -f "$TMP/simulate_classic" ] || { rm -f "$TMP/simulate_classic"; : > /tmp/nx_pugwash; }
+EOF
+chmod +x "$OURS/portmaster.elf"
+KEEP="$L40"; L40="$OURS/launch.sh"
+seed_runtime
+rc=0; LD_LIBRARY_PATH=/firmware/lib run_launcher || rc=$?
+E="$TMP/env_seen_by_screen"
+[ "$rc" = 0 ] && [ -f "$E" ] && [ ! -f "$TMP/runs" ] && pass "screen: runs instead of pugwash" || fail "screen: rc $rc, pugwash runs $(cat "$TMP/runs" 2>/dev/null)"
+grep -q '^LD_LIBRARY_PATH=/firmware/lib$' "$E" && ! grep '^PATH=' "$E" | grep -q "$PM/bin" && pass "screen: the firmware's libraries and PATH" || fail "screen: wrong LD_LIBRARY_PATH or PATH"
+grep -q "^NX_PM_LD=$SD/.system/lib:$PM/lib:" "$E" && grep -q "^NX_PM_PATH=.*$PM/bin" "$E" && grep -q "^NX_PM_DIR=$PM$" "$E" && pass "screen: PortMaster's for its engine" || fail "screen: NX_PM_* wrong"
+[ "$(cat "$TMP/cwd_seen_by_screen")" = "$OURS" ] && grep -q "^HM_PORTS_DIR=$ROMS/.ports$" "$E" && pass "screen: its own folder, HM_* set" || fail "screen: folder or HM_* wrong"
+grep -q 'Patched for NxRedux' "$TMP/control_seen_by_screen" && pass "screen: patches come first" || fail "screen: started unpatched"
+grep -q 'downloading pictures' "$TMP/show2.log" && fail "screen: speaks of 95 MB it does not download" || pass "screen: no 95 MB notice"
+[ -f "$ROMS/.media/Apotris.png" ] && [ ! -e "$SD/.userdata/tg5040/emulist_cache.txt" ] && pass "screen: the after-run steps follow" || fail "screen: after-run steps missing"
+seed_runtime; touch "$TMP/simulate_classic"
+run_launcher
+[ "$(cat "$TMP/runs" 2>/dev/null)" = 1 ] && [ ! -e /tmp/nx_pugwash ] && pass "screen: the usual PortMaster on request" || fail "screen: pugwash not opened on request"
+seed_runtime; run_launcher --patch-only >/dev/null 2>&1; rm -f "$E"; run_launcher --patch-only >/dev/null 2>&1
+[ ! -f "$E" ] && pass "screen: not with --patch-only" || fail "screen: opened with --patch-only"
+L40="$KEEP"
 
 # ---- 8. device_info.txt patches (2026.09.19+ probe) -------------------------
 # They only act on TrimUI (/usr/trimui), so run them here as functions cut out

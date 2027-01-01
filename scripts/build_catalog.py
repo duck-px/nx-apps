@@ -23,7 +23,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIELDS = ["draft", "name_ru", "name_en", "pak", "from", "build", "rust", "version", "size_mb", "min_fw", "section", "line_ru", "line_en", "desc_ru", "desc_en", "news_ru", "news_en"]
+FIELDS = ["draft", "name_ru", "name_en", "pak", "from", "build", "rust", "kit", "version", "size_mb", "min_fw", "section", "line_ru", "line_en", "desc_ru", "desc_en", "news_ru", "news_en"]
 SECTIONS = ("play", "media", "games", "look")
 # the shop's pictures: the app's icon 480x360 on a clear ground, a piece of its own screen 572x472 (it takes the ground's
 # colour from its top left corner); no icon-light: icon-dark serves both themes, no shot-light: the icon is shown
@@ -126,7 +126,9 @@ def app_entries(app_id, d, m):
     files = tree_from_dir(os.path.join(d, "pak"))
     # an app built here is nothing without its programs (scripts/build_native.sh puts them there)
     need = [m["rust"]] if m["rust"] else []
-    if m["build"]:
+    if m["kit"]:
+        need.append(f"{m['kit']}.elf")
+    elif m["build"]:
         need.append(m["build"].split("/")[-1])
     elif os.path.isdir(os.path.join(d, "src")):
         need.append(f"{app_id}.elf")

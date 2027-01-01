@@ -10,6 +10,7 @@
 #   "build: <dir>/<program>" in app.txt   a big app of NX Redux: its sources are the firmware's
 #                                     workspace/all/<dir>; files in apps/<id>/src go over them
 #   audiobooks                        has a build script of its own, src/audiobooks/build.sh
+#   "kit: <crate>" in app.txt         a Rust app of rust/apps: scripts/build_rust.sh, called from here
 # "rust: <dir>" in app.txt adds a Rust program from the firmware's workspace/all/<dir>.
 #
 # The firmware's sources come at the version in scripts/native/sdk.env. Nothing in the firmware's
@@ -38,6 +39,8 @@ if [ -f "$ROOT/apps/audiobooks/app.txt" ] && wanted audiobooks; then
 	bash "$ROOT/src/audiobooks/build.sh" "$ROOT/apps/audiobooks/pak"
 fi
 
+sh "$ROOT/scripts/build_rust.sh"
+
 mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
 SDK="$WORK/sdk"
@@ -55,6 +58,7 @@ LIST="$SDK/workspace/shop-apps.txt"
 for app in "$ROOT"/apps/*/app.txt; do
 	id=$(basename "$(dirname "$app")")
 	wanted "$id" || continue
+	[ -z "$(field "$id" kit)" ] || continue # a leftover src/ from before is not built
 	src="$ROOT/apps/$id/src"
 	build=$(field "$id" build)
 	if [ -n "$build" ]; then

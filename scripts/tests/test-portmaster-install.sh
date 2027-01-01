@@ -22,6 +22,7 @@ trap 'rm -rf "$TMP"' EXIT
 ENTRY="$TMP/entry"
 cp -R "$REPO_ENTRY" "$ENTRY"
 echo 'certs' > "$ENTRY/files/ca-certificates.crt"
+echo 'screen' > "$ENTRY/portmaster.elf" # scripts/build_native.sh puts the real one there
 
 # ---- fixtures -----------------------------------------------------------
 # Fake upstream PortMaster.zip: PortMaster/ at the archive root (upstream's
@@ -208,8 +209,8 @@ cmp -s "$PORTS_PAK/launch.sh" "$ENTRY/pak/ports_launch.sh" \
   && pass "PORTS.pak launcher is the catalog ports_launch.sh" || fail "PORTS.pak launcher wrong"
 [ -x "$TOOLS_PAK/launch.sh" ] \
   && pass "Tools pak installed with exec bits" || fail "Tools pak incomplete"
-[ ! -e "$TOOLS_PAK/portmaster.elf" ] && [ ! -e "$TOOLS_PAK/ports_launch.sh" ] \
-  && pass "stale portmaster.elf and ports_launch.sh removed from Tools pak" || fail "stale files left in Tools pak"
+cmp -s "$TOOLS_PAK/portmaster.elf" "$ENTRY/portmaster.elf" && cmp -s "$TOOLS_PAK/ports.py" "$ENTRY/ports.py" && [ ! -e "$TOOLS_PAK/ports_launch.sh" ] \
+  && pass "the screen and its bridge are in the Tools pak, the stale ports_launch.sh is gone" || fail "stale files left in Tools pak"
 cmp -s "$TOOLS_PAK/launch.sh" "$ENTRY/pak/launch.sh" \
   && pass "Tools pak launch.sh is the catalog launcher" || fail "Tools pak launch.sh wrong"
 [ -d "$SD/Roms/Ports (PORTS)" ] \
