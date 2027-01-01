@@ -1,0 +1,12 @@
+[package]
+name = "gametime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+kit.workspace = true
+roms.workspace = true
